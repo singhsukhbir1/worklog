@@ -836,8 +836,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-11-10 22:46';
-  const APP_VERSION = '6.5';
+  const BUILD_TIME_MST = '2026-11-30 14:42';
+  const APP_VERSION = '6.8';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -2259,13 +2259,36 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     const nightPay = nightH*PAY_RATE_NIGHT, otherPay = otherH*PAY_RATE_OTHER;
     return { nightH, otherH, nightPay, otherPay, tripPay, tripCount, tripMissing, total: tripPay+nightPay+otherPay };
   }
+  // A "work week" is a run of worked days. It restarts after 2 or more consecutive days off
+  // (rotation schedules, not Mon-Fri). One day off inside a run stays in the same week.
+  const DAY_MS = 86400000;
+  function dayNum(dateStr){ const p = String(dateStr).split('-').map(Number); return Math.round(Date.UTC(p[0], p[1]-1, p[2]) / DAY_MS); }
+  function dayStr(n){ return new Date(n*DAY_MS).toISOString().slice(0,10); }
   function lastWorkedDayPay(){
     if(!entries.length) return null;
-    const date = entries.map(e=>e.date).filter(Boolean).sort().pop();
-    if(!date) return null;
+    const dates = [...new Set(entries.map(e=>e.date).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')))].sort();
+    if(!dates.length) return null;
+    const date = dates[dates.length-1];
     const r = calcPay(entries.filter(e=>e.date===date), false);
     r.date = date;
-    r.pending = calcPay(entries, true).total;
+    // walk back from the last worked day until a gap of 2+ days off
+    const nums = dates.map(dayNum);
+    let startIdx = nums.length - 1;
+    while(startIdx > 0 && nums[startIdx] - nums[startIdx-1] <= 2) startIdx--;
+    const worked = new Set(nums.slice(startIdx));
+    const days = [];
+    let weekTotal = 0; const missing = [];
+    for(let n = nums[startIdx], i = 1; n <= nums[nums.length-1]; n++, i++){
+      if(worked.has(n)){
+        const d = dayStr(n);
+        const pr = calcPay(entries.filter(e=>e.date===d), false);
+        weekTotal += pr.total; pr.tripMissing.forEach(x=>missing.push(x));
+        days.push({ n: i, date: d, total: pr.total, off: false });
+      } else {
+        days.push({ n: i, date: dayStr(n), total: 0, off: true });
+      }
+    }
+    r.week = { days, total: weekTotal, workedCount: worked.size, missing };
     return r;
   }
   function fmtH(n){ return Number.isInteger(n) ? String(n) : n.toFixed(2); }
@@ -2331,12 +2354,15 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           <div style="font-size:26px;font-weight:800;color:var(--moss);line-height:1.15;">${fmtMoney(lw.total)}</div>
         </div>
         <div style="background:var(--panel);border-radius:10px;padding:6px 12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.15);">
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);">Pending</div>
-          <div style="font-size:16px;font-weight:800;color:var(--rust);">${fmtMoney(lw.pending)}</div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);">Week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}</div>
+          <div style="font-size:18px;font-weight:800;color:var(--moss);">${fmtMoney(lw.week.total)}</div>
         </div>
       </div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">Trips ${fmtMoney(lw.tripPay).replace('.00','')} &middot; Night ${fmtMoney(lw.nightPay).replace('.00','')} &middot; Other ${fmtMoney(lw.otherPay).replace('.00','')}</div>
-      ${lw.tripMissing.length ? `<div style="font-size:11px;color:var(--rust);margin-top:4px;">No rate found for: ${esc(lw.tripMissing.join(', '))}</div>` : ''}
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
+        ${lw.week.days.map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">Day ${d.n} <span style="font-weight:400;opacity:.75;">&middot; ${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></span><span style="white-space:nowrap;text-align:right;">${d.off ? 'off' : fmtMoney(d.total)}</span></div>`).join('')}
+      </div>
+      ${lw.week.missing.length ? `<div style="font-size:11px;color:var(--rust);margin-top:6px;">No rate found for: ${esc(lw.week.missing.join(', '))}</div>` : ''}
     </div>` : '';
 
     let html = `${lwHtml}<div class="statusbar">
