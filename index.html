@@ -845,8 +845,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-02 20:36';
-  const APP_VERSION = '7.5';
+  const BUILD_TIME_MST = '2026-12-02 21:20';
+  const APP_VERSION = '7.6';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -2380,7 +2380,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       ? `${lw.sched.tab==='last'?'Last':'This'} week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}${lw.week.extraCount?` (${lw.week.extraCount} extra)`:''}`
       : `Week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}`;
     const dayBody = !lw ? '' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
-        ${lw.week.days.map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${d.extra ? '<span style="color:#c62828;font-weight:800;">Extra</span>' : 'Day '+d.n} <span style="font-weight:400;opacity:.75;">&middot; ${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? 'no log' : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
+        ${lw.week.days.map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${d.extra ? '<span style="color:#c62828;font-weight:800;">Extra</span>' : 'Day '+d.n} <span style="font-weight:400;opacity:.75;">&middot; ${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? (d.when==='future' ? 'upcoming' : d.when==='today' ? 'today' : 'no log') : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
       </div>`;
     const lwHtml = lw ? `<div style="background:linear-gradient(135deg,rgba(70,98,79,.16),rgba(181,80,47,.14)),var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
@@ -3749,7 +3749,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       const has = hasLog(ds);
       total += pr.total; pr.tripMissing.forEach(x=>missing.push(x));
       if(has){ worked++; if(isExtra) extra++; }
-      days.push({ n, date:ds, total:pr.total, off:!has, extra:isExtra });
+      days.push({ n, date:ds, total:pr.total, off:!has, extra:isExtra, when: ds > todayMST() ? 'future' : ds === todayMST() ? 'today' : 'past' });
     };
     for(let i=0; i<onLen; i++) addDay(dayStr(startN + i), i+1, false);
     Object.keys(assign).forEach(ds=>{
@@ -4118,13 +4118,23 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       });
     });
 
+    // Section 4: Work schedules (only when one is set, so older exports stay identical)
+    const schedRows = [];
+    if(schedules.length){
+      schedRows.push(['__section__','Schedule Type','Start','Active','','','','','','','']);
+      schedules.forEach(sc=>{
+        if(schedType(sc.type)) schedRows.push(['schedules', sc.type, sc.start, sc.active ? 'Yes' : 'No', '', '', '', '', '', '', '']);
+      });
+    }
+
     // Combine with blank separator rows
     const allRows = [
       ...entryRows,
       ['','','','','','','','','','',''],
       ...rateRows,
       ['','','','','','','','','','',''],
-      ...fuelRows
+      ...fuelRows,
+      ...(schedRows.length > 1 ? [['','','','','','','','','','',''], ...schedRows] : [])
     ];
 
     const csv = allRows.map(r => r.map(csvCell).join(',')).join('\r\n');
@@ -4277,7 +4287,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         let entriesAdded=0, entriesReplaced=0, ratesAdded=0, ratesReplaced=0, fuelAdded=0, fuelReplaced=0;
 
         // Find header rows for each section
-        let entryHeaderIdx = -1, rateHeaderIdx = -1, fuelHeaderIdx = -1;
+        let entryHeaderIdx = -1, rateHeaderIdx = -1, fuelHeaderIdx = -1, schedHeaderIdx = -1, schedAdded = 0;
         rows.forEach((r, i)=>{
           const first = (r[0]||'').trim().toLowerCase();
           if(first === '__section__'){
@@ -4285,10 +4295,11 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             if(second === 'date') entryHeaderIdx = i;
             else if(second === 'site name') rateHeaderIdx = i;
             else if(second === 'truck') fuelHeaderIdx = i;
+            else if(second === 'schedule type') schedHeaderIdx = i;
           }
         });
 
-        if(entryHeaderIdx === -1 && rateHeaderIdx === -1 && fuelHeaderIdx === -1){
+        if(entryHeaderIdx === -1 && rateHeaderIdx === -1 && fuelHeaderIdx === -1 && schedHeaderIdx === -1){
           toast('Format not recognized — use a file exported from this app');
           return;
         }
@@ -4495,6 +4506,23 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           }
         }
 
+        // --- Import work schedules ---
+        if(schedHeaderIdx > -1){
+          getSectionRows(schedHeaderIdx).forEach(r=>{
+            if((r[0]||'').trim().toLowerCase() !== 'schedules') return;
+            const type = (r[1]||'').trim(), start = (r[2]||'').trim(), act = /^(yes|true|1)$/i.test((r[3]||'').trim());
+            if(!schedType(type) || !/^\d{4}-\d{2}-\d{2}$/.test(start)) return;
+            let ex = schedules.find(x=>x.type===type && x.start===start);
+            if(!ex){
+              ex = { id:'s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), type, start, active:false };
+              schedules.push(ex); schedAdded++;
+            }
+            if(act){ schedules.forEach(x=>{ x.active = false; }); ex.active = true; }
+          });
+          if(schedules.length && !schedules.some(x=>x.active)) schedules[schedules.length-1].active = true;
+          if(schedAdded) saveSchedules();
+        }
+
         lastImportTs = Date.now();
         try{ localStorage.setItem('worklog:lastImport', String(lastImportTs)); }catch(e){}
 
@@ -4502,6 +4530,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         if(entriesAdded||entriesReplaced) parts.push(`Entries: ${entriesAdded} added, ${entriesReplaced} updated`);
         if(ratesAdded||ratesReplaced) parts.push(`Rates: ${ratesAdded} added, ${ratesReplaced} updated`);
         if(fuelAdded||fuelReplaced) parts.push(`Fuel pins: ${fuelAdded} added, ${fuelReplaced} updated`);
+        if(schedAdded) parts.push(`Schedules: ${schedAdded} added`);
         toast(parts.length ? `Import done — ${parts.join(' · ')}` : 'Nothing new to import');
         view = 'data';
         render();
