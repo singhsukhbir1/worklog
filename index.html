@@ -309,6 +309,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   let editingFuelId = null;
   let fuelForm = { truck:'', pins:[''] };
   let deletedEntries = [];
+  let schedules = [];        // fixed work schedules [{id,type,start,active}] — synced per user id
+  let payWeekTab = 'this';   // Pay Check card: 'this' | 'last' week (schedule-based)
+  let scheduleDraft = null;  // in-progress 'Set Schedule' flow {step:'type'|'date'|'confirm', type, start}
   let _focusId = null, _focusCursor = null;
   let demurrageForm = null;
   let pendingLoads = [];
@@ -456,6 +459,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         rates: JSON.stringify(rates),
         fuelPins: JSON.stringify(fuelPins),
         deletedEntries: JSON.stringify(deletedEntries),
+        schedules: JSON.stringify(schedules),
         updatedAt: Date.now()
       });
       localStorage.setItem('worklog:last_fb_sync', new Date().toISOString());
@@ -521,6 +525,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         rates = data.rates ? JSON.parse(data.rates) : [];
         fuelPins = data.fuelPins ? JSON.parse(data.fuelPins) : [];
         deletedEntries = data.deletedEntries ? JSON.parse(data.deletedEntries) : [];
+        if(data.schedules && localStorage.getItem('worklog:pending_sync') !== '1'){ try{ schedules = JSON.parse(data.schedules); localStorage.setItem('worklog:schedules', data.schedules); }catch(e){} }
         // "Last synced" should reflect the most recent time this device was
         // confirmed in agreement with the server — that's just as true after a
         // successful pull (this function) as after a successful push
@@ -603,6 +608,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           }catch(e){}
         }
         deletedEntries = data.deletedEntries ? JSON.parse(data.deletedEntries) : [];
+        if(data.schedules && localStorage.getItem('worklog:pending_sync') !== '1'){ try{ schedules = JSON.parse(data.schedules); localStorage.setItem('worklog:schedules', data.schedules); }catch(e){} }
         try{
           localStorage.setItem('worklog:entries', JSON.stringify(entries));
           localStorage.setItem('worklog:deleted', JSON.stringify(deletedEntries));
@@ -665,6 +671,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     rates = [];
     fuelPins = [];
     deletedEntries = [];
+    schedules = [];
+    scheduleDraft = null;
+    try{ localStorage.removeItem('worklog:schedules'); }catch(e){}
     try{
       localStorage.removeItem('worklog:entries');
       localStorage.removeItem('worklog:rates');
@@ -836,8 +845,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-11-30 14:42';
-  const APP_VERSION = '6.8';
+  const BUILD_TIME_MST = '2026-12-02 20:36';
+  const APP_VERSION = '7.5';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -1410,6 +1419,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         fuelPins = merged.filter(p => !hiddenFuelTrucks.includes(p.truck.trim().toLowerCase()));
       }catch(e){ fuelPins = baseFuelPins.map(p=>({...p})); }
     }
+    try{ const sraw = localStorage.getItem('worklog:schedules'); schedules = sraw ? JSON.parse(sraw) : []; }catch(e){ schedules = []; }
     try{
       const draw = localStorage.getItem('worklog:deleted');
       deletedEntries = draw ? JSON.parse(draw) : [];
@@ -1439,6 +1449,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       if(clockEl) clockEl.textContent = nowMSTTime();
       const syncEl = document.getElementById('hdr_sync_label');
       if(syncEl) syncEl.textContent = headerSyncLabel();
+      const schedEl = document.getElementById('hdr_sched_wrap');
+      if(schedEl){ const b = scheduleBadgeHtml(); if(schedEl.innerHTML !== b) schedEl.innerHTML = b; }
     }, 1000);
   }
   function saveEntries(){
@@ -2271,6 +2283,19 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     const date = dates[dates.length-1];
     const r = calcPay(entries.filter(e=>e.date===date), false);
     r.date = date;
+    // Active fixed schedule: weeks follow its ON blocks instead of the "2+ days off" guess
+    const sch = schedules.find(x=>x.active);
+    if(sch && schedType(sch.type)) try {
+      const today = todayMST();
+      const assign = {};
+      dates.forEach(d=>{ assign[d] = assignWeekBlock(sch, d); });
+      let thisG = schedulePos(sch.type, sch.start, today).block;
+      dates.forEach(d=>{ if(d <= today) thisG = Math.max(thisG, assign[d]); });
+      const tab = payWeekTab === 'last' ? 'last' : 'this';
+      r.week = scheduleWeekData(sch, tab === 'last' ? thisG - 1 : thisG, assign);
+      r.sched = { tab, lastIsExtra: !schedulePos(sch.type, sch.start, date).on };
+      return r;
+    } catch(err){ console.error('Schedule week calc failed, using default weeks', err); }
     // walk back from the last worked day until a gap of 2+ days off
     const nums = dates.map(dayNum);
     let startIdx = nums.length - 1;
@@ -2347,6 +2372,16 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     }
 
     const lw = lastWorkedDayPay();
+    const fmtD = ds => new Date(ds+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
+    const tabBtn = (id, label, on) => `<button id="${id}" style="flex:1;padding:7px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${on?'var(--ink)':'var(--panel)'};color:${on?'var(--paper)':'var(--ink)'};">${label}</button>`;
+    const schedTabs = (lw && lw.sched) ? `<div style="display:flex;gap:8px;margin-top:10px;">${tabBtn('pw_this','This Week',lw.sched.tab==='this')}${tabBtn('pw_last','Last Week',lw.sched.tab==='last')}</div>
+      <div style="font-size:11px;color:var(--muted);margin-top:6px;">${esc(fmtD(lw.week.start))} &ndash; ${esc(fmtD(lw.week.end))} &middot; <span style="font-weight:800;color:var(--ink);">${fmtMoney(lw.week.total)}</span></div>` : '';
+    const weekLabel = !lw ? '' : lw.sched
+      ? `${lw.sched.tab==='last'?'Last':'This'} week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}${lw.week.extraCount?` (${lw.week.extraCount} extra)`:''}`
+      : `Week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}`;
+    const dayBody = !lw ? '' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
+        ${lw.week.days.map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${d.extra ? '<span style="color:#c62828;font-weight:800;">Extra</span>' : 'Day '+d.n} <span style="font-weight:400;opacity:.75;">&middot; ${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? 'no log' : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
+      </div>`;
     const lwHtml = lw ? `<div style="background:linear-gradient(135deg,rgba(70,98,79,.16),rgba(181,80,47,.14)),var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div>
@@ -2354,14 +2389,13 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           <div style="font-size:26px;font-weight:800;color:var(--moss);line-height:1.15;">${fmtMoney(lw.total)}</div>
         </div>
         <div style="background:var(--panel);border-radius:10px;padding:6px 12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.15);">
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);">Week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}</div>
+          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);">${weekLabel}</div>
           <div style="font-size:18px;font-weight:800;color:var(--moss);">${fmtMoney(lw.week.total)}</div>
         </div>
       </div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">Trips ${fmtMoney(lw.tripPay).replace('.00','')} &middot; Night ${fmtMoney(lw.nightPay).replace('.00','')} &middot; Other ${fmtMoney(lw.otherPay).replace('.00','')}</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
-        ${lw.week.days.map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">Day ${d.n} <span style="font-weight:400;opacity:.75;">&middot; ${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></span><span style="white-space:nowrap;text-align:right;">${d.off ? 'off' : fmtMoney(d.total)}</span></div>`).join('')}
-      </div>
+      ${schedTabs}
+      ${dayBody}
       ${lw.week.missing.length ? `<div style="font-size:11px;color:var(--rust);margin-top:6px;">No rate found for: ${esc(lw.week.missing.join(', '))}</div>` : ''}
     </div>` : '';
 
@@ -2590,7 +2624,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           </div>
         </div>
         <div class="hdr-status">
-          <span class="who">👤 ${esc(currentUser.displayName)}</span>
+          <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span id="hdr_sched_wrap" style="flex-shrink:0;">${scheduleBadgeHtml()}</span><span class="who">👤 ${esc(currentUser.displayName)}</span></span>
           <button id="btn_profile">Profile</button>
         </div>
       </div>
@@ -2974,6 +3008,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       app.querySelector('#pcutoff_today')?.addEventListener('click', ()=>{ payCutoffDate=todayMST(); render(); });
       app.querySelector('#pay_view_detail')?.addEventListener('click', ()=>{ payViewMode='detail'; render(); });
       app.querySelector('#pay_view_list')?.addEventListener('click', ()=>{ payViewMode='list'; render(); });
+      app.querySelector('#pw_this')?.addEventListener('click', ()=>{ payWeekTab='this'; render(); });
+      app.querySelector('#pw_last')?.addEventListener('click', ()=>{ payWeekTab='last'; render(); });
 
       app.querySelectorAll('[data-pay]').forEach(sel=>{
         sel.onchange = e=>{
@@ -3191,6 +3227,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       };
     }
     if(view==='data'){
+      bindScheduleEvents();
       app.querySelectorAll('.theme_btn').forEach(b=>{ b.onclick = ()=> setTheme(b.getAttribute('data-theme-name')); });
       (function(){
         const picker = app.querySelector('#bg_picker'), hexIn = app.querySelector('#bg_hex'), msg = app.querySelector('#bg_msg');
@@ -3622,6 +3659,245 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     });
   }
 
+  // ---- Fixed work schedules (Data tab) ----
+  const SCHEDULE_TYPES = [
+    { id:'5on3_5on2', label:'5 on 3 off, 5 on 2 off', blocks:[[5,3],[5,2]] },
+    { id:'5on2_5on3', label:'5 on 2 off, 5 on 3 off', blocks:[[5,2],[5,3]] },
+    { id:'5on3',      label:'5 on 3 off',             blocks:[[5,3]] },
+    { id:'5on2',      label:'5 on 2 off',             blocks:[[5,2]] },
+    { id:'4on4',      label:'4 on 4 off',             blocks:[[4,4]] }
+  ];
+  const MONTHS_SHORT = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  function schedType(id){ return SCHEDULE_TYPES.find(t=>t.id===id) || null; }
+  function schedCycleLen(t){ return t.blocks.reduce((n,b)=>n+b[0]+b[1],0); }
+  // Day n of an ON/OFF block for a given date (the pattern repeats in both directions from the anchor).
+  function scheduleDayInfo(typeId, start, dateStr){
+    const p = schedulePos(typeId, start, dateStr);
+    return p ? { on:p.on, n:p.n, of:p.of } : null;
+  }
+  function fmtSchedDate(ds){
+    const p = ds.split('-').map(Number);
+    return MONTHS_SHORT[p[1]-1] + ' ' + p[2] + ', ' + p[0];
+  }
+  function scheduleGridHtml(s, from, weeks){
+    const first = dayNum(from);
+    const gridStart = first - new Date(first*DAY_MS).getUTCDay(); // back up to Sunday
+    const today = todayMST();
+    let h = `<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;">` +
+      ['S','M','T','W','T','F','S'].map(d=>`<div style="text-align:center;font-size:10px;font-weight:800;color:var(--muted);">${d}</div>`).join('');
+    for(let i=0; i<weeks*7; i++){
+      const ds = dayStr(gridStart+i), info = scheduleDayInfo(s.type, s.start, ds);
+      const dnum = +ds.slice(8,10), mon = +ds.slice(5,7);
+      const lbl = (dnum===1 || i===0) ? MONTHS_SHORT[mon-1]+' '+dnum : String(dnum);
+      const bg = !info ? 'transparent' : info.on ? '#eaf1ea' : '#fde0de';
+      const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : '#c62828';
+      h += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid #e8a5a1' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
+        <div style="font-size:10px;">${lbl}</div>
+        <div style="font-size:11px;font-weight:800;">${info ? (info.on?'ON':'OFF') : '–'}</div>
+      </div>`;
+    }
+    return h + `</div>`;
+  }
+  // Small ON/OFF pill for today, from the active schedule (empty if none set / not started yet)
+  function scheduleBadgeHtml(){
+    const s = schedules.find(x=>x.active);
+    if(!s) return '';
+    const info = scheduleDayInfo(s.type, s.start, todayMST());
+    if(!info) return '';
+    const st = info.on ? 'background:#eaf1ea;color:var(--moss);' : 'background:#fde0de;color:#c62828;';
+    return `<span style="${st}display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:800;white-space:nowrap;">${info.on?'ON':'OFF'} &middot; Day ${info.n}/${info.of}</span>`;
+  }
+  // ---- Schedule-based pay weeks ----
+  // A "week" = one ON block of the active schedule (pattern is extended backwards from the start date).
+  // Worked days that fall on a scheduled day off are "extra days" and join the closest block
+  // (ties go to the block that just ended).
+  function schedulePos(typeId, start, ds){
+    const t = schedType(typeId);
+    if(!t || !start) return null;
+    const L = schedCycleLen(t), m = t.blocks.length;
+    const diff = dayNum(ds) - dayNum(start);
+    const cyc = Math.floor(diff / L);
+    let pos = diff - cyc * L;
+    for(let b=0; b<m; b++){
+      const on = t.blocks[b][0], off = t.blocks[b][1], g = cyc*m + b;
+      if(pos < on) return { on:true, n:pos+1, of:on, block:g };
+      pos -= on;
+      if(pos < off) return { on:false, n:pos+1, of:off, block:g }; // block = the ON block just before this off period
+      pos -= off;
+    }
+    return null;
+  }
+  function blockStartNum(t, start, g){
+    const m = t.blocks.length, cyc = Math.floor(g / m), b = g - cyc*m;
+    let off = cyc * schedCycleLen(t);
+    for(let i=0; i<b; i++) off += t.blocks[i][0] + t.blocks[i][1];
+    return dayNum(start) + off;
+  }
+  function assignWeekBlock(sch, ds){
+    const p = schedulePos(sch.type, sch.start, ds);
+    if(p.on) return p.block;
+    return (p.n <= p.of - p.n + 1) ? p.block : p.block + 1;
+  }
+  function scheduleWeekData(sch, g, assign){
+    const t = schedType(sch.type), m = t.blocks.length, b = ((g % m) + m) % m;
+    const startN = blockStartNum(t, sch.start, g), onLen = t.blocks[b][0];
+    const days = [], missing = [];
+    let total = 0, worked = 0, extra = 0;
+    const hasLog = ds => entries.some(e=>e.date === ds);
+    const addDay = (ds, n, isExtra)=>{
+      const pr = calcPay(entries.filter(e=>e.date === ds), false);
+      const has = hasLog(ds);
+      total += pr.total; pr.tripMissing.forEach(x=>missing.push(x));
+      if(has){ worked++; if(isExtra) extra++; }
+      days.push({ n, date:ds, total:pr.total, off:!has, extra:isExtra });
+    };
+    for(let i=0; i<onLen; i++) addDay(dayStr(startN + i), i+1, false);
+    Object.keys(assign).forEach(ds=>{
+      if(assign[ds] !== g) return;
+      const p = schedulePos(sch.type, sch.start, ds);
+      if(p && !p.on) addDay(ds, 0, true);
+    });
+    days.sort((a,b2)=> a.date.localeCompare(b2.date));
+    return { days, total, workedCount:worked, extraCount:extra, missing, start:dayStr(startN), end:dayStr(startN + onLen - 1), block:g };
+  }
+
+  function saveSchedules(){
+    try{
+      localStorage.setItem('worklog:schedules', JSON.stringify(schedules));
+      autoBackup();
+      fbSyncToCloud();
+    }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
+  }
+  // What the user picks in the wizard. The two alternating 5-on layouts are one choice here;
+  // "how many days off this time" decides which stored layout (and anchor) is used.
+  const SCHEDULE_CHOICES = [
+    { id:'alt',  label:'5 on, 2 or 3 off', note:'Alternates 3 days off, then 2 (or 2 then 3), repeating' },
+    { id:'5on3', label:'5 on, 3 off',      note:'Repeats every 8 days' },
+    { id:'5on2', label:'5 on, 2 off',      note:'Repeats every 7 days' },
+    { id:'4on4', label:'4 on, 4 off',      note:'Repeats every 8 days' }
+  ];
+  // Wizard answers -> stored schedule. start = first ON day of the block right before the chosen off period.
+  function draftSchedule(d){
+    const type = d.choice === 'alt' ? (d.offLen === 2 ? '5on2_5on3' : '5on3_5on2') : d.choice;
+    const t = schedType(type);
+    return { type, start: dayStr(dayNum(d.offStart) - t.blocks[0][0]), offLen: t.blocks[0][1] };
+  }
+  function renderScheduleCard(){
+    const today = todayMST();
+    let h = `<div class="card"><h2>Work Schedule</h2>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5;">Fixed repeating schedules are saved to your account (<strong>${esc(currentUser.userId)}</strong>) and sync across your devices.</p>`;
+    schedules.forEach(s=>{
+      const t = schedType(s.type); if(!t) return;
+      const info = scheduleDayInfo(s.type, s.start, today);
+      const status = !info ? `Starts ${esc(fmtSchedDate(s.start))}` : info.on ? `Today: ON &middot; day ${info.n} of ${info.of}` : `Today: OFF &middot; day ${info.n} of ${info.of}`;
+      h += `<div style="padding:12px 14px;background:var(--paper);border:${s.active?'2px solid var(--moss)':'1px solid var(--line)'};border-radius:4px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:14px;font-weight:800;color:var(--ink);">${esc(t.label)} ${s.active?'<span class="badge tmw" style="margin-left:4px;">Active</span>':''}</div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Repeats every ${schedCycleLen(t)} days</div>
+            <div style="font-size:12px;font-weight:700;color:${info && !info.on ? '#c62828' : 'var(--moss)'};margin-top:4px;">${status}</div>
+          </div>
+          <div style="display:flex;gap:6px;">
+            ${s.active ? '' : `<button class="delbtn editbtn" style="padding:6px 10px;font-size:11px;" data-sch-active="${esc(s.id)}">Set Active</button>`}
+            <button class="delbtn" style="padding:6px 10px;font-size:11px;" data-sch-del="${esc(s.id)}">Del</button>
+          </div>
+        </div>
+        ${s.active ? scheduleGridHtml(s, today, 5) : ''}
+      </div>`;
+    });
+    if(!schedules.length && !scheduleDraft) h += `<div style="font-size:13px;color:var(--muted);margin-bottom:10px;">No schedule set yet.</div>`;
+
+    if(!scheduleDraft){
+      h += `<button class="btn primary" id="sch_add" style="width:100%;">+ Set Schedule</button>`;
+    } else {
+      const d = scheduleDraft, today2 = todayMST();
+      const isAlt = d.choice === 'alt';
+      const choice = SCHEDULE_CHOICES.find(c=>c.id===d.choice);
+      const back = `<button class="btn ghost" id="sch_back">Back</button>`;
+      h += `<div style="padding:14px;border:1px dashed var(--amber);border-radius:4px;background:#fdf6e9;">`;
+      if(d.step === 'type'){
+        h += `<div style="font-weight:800;font-size:13px;margin-bottom:10px;">1. Choose your schedule</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">` +
+          SCHEDULE_CHOICES.map(x=>`<button class="typebtn" data-sch-type="${x.id}" style="text-align:left;padding:12px;">${esc(x.label)}<div style="font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;margin-top:2px;">${esc(x.note)}</div></button>`).join('') +
+          `</div><div class="btnrow"><button class="btn ghost" id="sch_cancel">Cancel</button></div>`;
+      } else if(d.step === 'off'){
+        h += `<div style="font-weight:800;font-size:13px;margin-bottom:4px;">2. When does your next off start?</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Pick the first day off. If you are off right now, pick the day this off period started.</div>
+          <div class="field"><label>First Day Off</label><input type="date" id="sch_off" value="${esc(d.offStart)}"></div>
+          <div class="btnrow">${back}<button class="btn primary" id="sch_next">Next</button></div>`;
+      } else if(d.step === 'len'){
+        h += `<div style="font-weight:800;font-size:13px;margin-bottom:4px;">3. How many days off this time?</div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Off starting ${esc(fmtSchedDate(d.offStart))}. The next off after it will be the other length.</div>
+          <div class="typepick">
+            <button class="typebtn" data-sch-len="2">2 days off<div style="font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;margin-top:2px;">then 3 next time</div></button>
+            <button class="typebtn" data-sch-len="3">3 days off<div style="font-size:11px;font-weight:600;text-transform:none;letter-spacing:0;margin-top:2px;">then 2 next time</div></button>
+          </div>
+          <div class="btnrow">${back}</div>`;
+      } else {
+        const r = draftSchedule(d), t = schedType(r.type);
+        const offEnd = dayStr(dayNum(d.offStart) + r.offLen - 1);
+        const from = dayNum(r.start) < dayNum(today2) ? r.start : today2;
+        h += `<div style="font-weight:800;font-size:13px;margin-bottom:4px;">${isAlt?'4':'3'}. Confirm schedule</div>
+          <div style="font-size:13px;color:var(--ink);line-height:1.5;"><strong>${esc(t.label)}</strong> (repeats every ${schedCycleLen(t)} days)<br>Next off: <strong>${esc(fmtSchedDate(d.offStart))}${r.offLen>1?' &ndash; '+esc(fmtSchedDate(offEnd)):''}</strong> (${r.offLen} day${r.offLen===1?'':'s'})</div>
+          ${scheduleGridHtml({type:r.type, start:r.start}, from, 6)}
+          <div class="btnrow">${back}<button class="btn primary" id="sch_confirm">Confirm Schedule</button></div>`;
+      }
+      h += `</div>`;
+    }
+    return h + `</div>`;
+  }
+  function bindScheduleEvents(){
+    const $ = sel => app.querySelector(sel);
+    $('#sch_add')?.addEventListener('click', ()=>{ scheduleDraft = { step:'type', choice:'', offStart:todayMST(), offLen:0 }; render(); });
+    $('#sch_cancel')?.addEventListener('click', ()=>{ scheduleDraft = null; render(); });
+    app.querySelectorAll('[data-sch-type]').forEach(b=>{
+      b.onclick = ()=>{ scheduleDraft.choice = b.dataset.schType; scheduleDraft.step = 'off'; render(); };
+    });
+    const so = $('#sch_off');
+    if(so) so.oninput = e=>{ scheduleDraft.offStart = e.target.value; };
+    $('#sch_next')?.addEventListener('click', ()=>{
+      const offEl = $('#sch_off'); if(offEl && offEl.value) scheduleDraft.offStart = offEl.value;
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(scheduleDraft.offStart||'')){ toast('Pick the first day off'); return; }
+      scheduleDraft.step = scheduleDraft.choice === 'alt' ? 'len' : 'confirm';
+      render();
+    });
+    app.querySelectorAll('[data-sch-len]').forEach(b=>{
+      b.onclick = ()=>{ scheduleDraft.offLen = +b.dataset.schLen; scheduleDraft.step = 'confirm'; render(); };
+    });
+    $('#sch_back')?.addEventListener('click', ()=>{
+      const st = scheduleDraft.step;
+      scheduleDraft.step = st==='confirm' ? (scheduleDraft.choice==='alt' ? 'len' : 'off') : st==='len' ? 'off' : 'type';
+      render();
+    });
+    $('#sch_confirm')?.addEventListener('click', ()=>{
+      const r = draftSchedule(scheduleDraft);
+      schedules.forEach(x=>{ x.active = false; });
+      schedules.push({ id:'s_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), type:r.type, start:r.start, active:true });
+      scheduleDraft = null;
+      saveSchedules();
+      toast('Schedule saved');
+      render();
+    });
+    app.querySelectorAll('[data-sch-active]').forEach(b=>{
+      b.onclick = ()=>{
+        const id = b.dataset.schActive;
+        schedules.forEach(x=>{ x.active = (x.id === id); });
+        saveSchedules(); toast('Active schedule changed'); render();
+      };
+    });
+    app.querySelectorAll('[data-sch-del]').forEach(b=>{
+      b.onclick = ()=>{
+        const id = b.dataset.schDel;
+        confirmModal('Delete this schedule?', ()=>{
+          const wasActive = (schedules.find(x=>x.id===id)||{}).active;
+          schedules = schedules.filter(x=>x.id !== id);
+          if(wasActive && schedules.length) schedules[schedules.length-1].active = true;
+          saveSchedules(); render();
+        });
+      };
+    });
+  }
+
   function renderUserAccessCard(){
     if(!isAdmin()) return '';
     if(!firebaseReady){
@@ -3729,6 +4005,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           </div>
         </div>
       </div>
+
+      ${renderScheduleCard()}
 
       ${renderUserAccessCard()}
 
@@ -3873,7 +4151,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       entries,
       rates,
       fuelPins,
-      deletedEntries
+      deletedEntries,
+      schedules
     }, null, 2);
   }
 
@@ -3960,6 +4239,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       if(json.rates) { rates = json.rates; saveRates(); }
       if(json.fuelPins) { fuelPins = json.fuelPins; saveFuelPins(); }
       if(json.deletedEntries) { deletedEntries = json.deletedEntries; saveDeletedEntries(); }
+      if(json.schedules) { schedules = json.schedules; saveSchedules(); }
       toast('✓ Data restored from GitHub');
       render();
     } catch(e){ toast('Restore failed: ' + e.message); }
