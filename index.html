@@ -384,7 +384,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     return !!currentUser && ADMIN_USER_IDS.includes(String(currentUser.userId||'').toLowerCase());
   }
 
-  // Per-user access control for Trip Rates / Fuel Pins, managed by admins in the Data tab.
+  // Per-user access control for Trip Rates / Fuel Pins, managed by admins in the Settings tab.
   // Defaults to allowed (true) whenever a flag hasn't been explicitly set, so existing
   // accounts are never unexpectedly locked out until an admin deliberately restricts them.
   function hasAccess(feature){ // feature: 'rates' | 'fuelPins'
@@ -845,8 +845,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-02 21:20';
-  const APP_VERSION = '7.6';
+  const BUILD_TIME_MST = '2026-12-04 21:54';
+  const APP_VERSION = '8.2';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -981,7 +981,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     const autoClaimed = calcClaimedDecimal(demurrageForm.start, demurrageForm.end);
     if(autoClaimed) demurrageForm.claimed = autoClaimed;
     return `<div class="claimrow" style="display:block;border-left-color:var(--amber);">
-        <div style="font-weight:800;font-size:13px;color:var(--ink);margin-bottom:12px;">${demurrageForm.editIdx!==null?'Edit Demurrage':'Add Demurrage'}</div>
+        <div style="font-weight:800;font-size:13px;color:var(--ink);margin-bottom:12px;">${demurrageForm.editIdx!==null?'Edit Deadhead':'Add Deadhead'}</div>
         <div class="row single field"><label>Reason</label><input id="dm_reason" type="text" placeholder="e.g. Waiting at dock" value="${esc(demurrageForm.reason||'')}"></div>
         <div class="row"><div class="field"><label>Start Time (24hr)</label><input id="dm_start" type="text" value="${esc(demurrageForm.start||'')}" placeholder="HH:MM" maxlength="5" inputmode="numeric" autocomplete="off" style="letter-spacing:.08em;"></div>
         <div class="field"><label>End Time (24hr)</label><input id="dm_end" type="text" value="${esc(demurrageForm.end||'')}" placeholder="HH:MM" maxlength="5" inputmode="numeric" autocomplete="off" style="letter-spacing:.08em;"></div></div>
@@ -1008,7 +1008,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     saveEntries();
     demurrageForm = null;
     render();
-    toast(wasEdit ? 'Demurrage updated' : 'Demurrage saved');
+    toast(wasEdit ? 'Deadhead updated' : 'Deadhead saved');
   }
 
   function showCommentModal(){
@@ -1582,9 +1582,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       html += `</div>`;
       if(tmwNumWarn) html += `<div class="num-flag">⚠ Must be exactly 7 digits</div>`;
       const rateMatch = findRate(form.tmw.site);
-      if(form.tmw.site){
-        html += `<div class="ratehint">${rateMatch ? `Rate on file: $${esc(rateMatch)}` : 'No rate on file for this site \u2014 add one in the Trip Rates tab'}</div>`;
-      }
+      // Always one fixed-height line: it fills in when the site field loses focus, and must not push the buttons
+      // down mid-tap (that made the first tap on Split Load / Add to Queue miss).
+      html += `<div class="ratehint" data-ratehint="1" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;${form.tmw.site?'':'visibility:hidden;'}">${form.tmw.site ? (rateMatch ? `Rate on file: $${esc(rateMatch)}` : 'No rate on file \u2014 add one in Trip Rates') : '&nbsp;'}</div>`;
 
       html += `<div class="field"><label>Split Load?</label>
         <div class="yn">
@@ -1807,7 +1807,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           const bg=fp?'#dca8d9':rp?'#a8d9dc':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
             <td style="padding:8px 14px;color:var(--muted);font-weight:600;white-space:nowrap;">Ref: ${esc(d.ref||'—')}</td>
-            <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(d.claimed)||'—')} - ${esc(d.reason||'Demurrage')}</td>
+            <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(d.claimed)||'—')} - ${esc(d.reason||'Deadhead')}</td>
             <td style="padding:6px 10px 6px 16px;white-space:nowrap;text-align:right;">
             <div style="display:inline-flex;gap:8px;">
               <button class="delbtn editbtn" style="padding:5px 9px;font-size:10px;" data-edit-demurrage="${e.id}" data-edit-demurrage-idx="${di}">Edit</button>
@@ -1996,7 +1996,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
                 <div class="claimrow-info">
                   <div class="claimrow-top">
                     <span class="claimtime">${esc(claimedDisplay(d.claimed))||'&mdash;'}</span>
-                    <span class="claimkind">${esc(d.reason)||'Demurrage'}</span>
+                    <span class="claimkind">${esc(d.reason)||'Deadhead'}</span>
                   </div>
                   <span class="claimref">Ref: ${esc(d.ref)||'&mdash;'}${timeRangeLabel(d.start, d.end)}</span>
                 </div>
@@ -2010,7 +2010,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           if(demurrageForm && demurrageForm.entryId===e.id && demurrageForm.editIdx===null){
             html += demurrageFormHtml();
           } else {
-            html += `<button class="btn add" style="margin-top:8px;font-size:11px;padding:6px 10px;" data-add-demurrage="${e.id}">+ Add Demurrage</button>`;
+            html += `<button class="btn add" style="margin-top:8px;font-size:11px;padding:6px 10px;" data-add-demurrage="${e.id}">+ Add Deadhead</button>`;
           }
           html += `</div>`;
           }
@@ -2067,7 +2067,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
                   <div class="claimrow-info">
                     <div class="claimrow-top">
                       <span class="claimtime">${esc(claimedDisplay(d.claimed))||'&mdash;'}</span>
-                      <span class="claimkind">${esc(d.reason)||'Demurrage'}</span>
+                      <span class="claimkind">${esc(d.reason)||'Deadhead'}</span>
                     </div>
                     <span class="claimref">Ref: ${esc(d.ref)||'&mdash;'}${timeRangeLabel(d.start, d.end)}</span>
                   </div>
@@ -2082,7 +2082,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           if(demurrageForm && demurrageForm.entryId===group[group.length-1].id && demurrageForm.editIdx===null){
             html += demurrageFormHtml();
           } else {
-            html += `<button class="btn add" style="margin-top:8px;font-size:11px;padding:6px 10px;" data-add-demurrage="${group[group.length-1].id}">+ Add Demurrage</button>`;
+            html += `<button class="btn add" style="margin-top:8px;font-size:11px;padding:6px 10px;" data-add-demurrage="${group[group.length-1].id}">+ Add Deadhead</button>`;
           }
           html += `</div>`;
         }
@@ -2197,7 +2197,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           const bg = fp==='Yes'?'#dca8d9':rp==='Yes'?'#a8d9dc':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
             <td style="padding:8px 14px;color:var(--muted);font-weight:600;white-space:nowrap;">Ref: ${esc(d.ref||'—')}</td>
-            <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(d.claimed)||'—')} - ${esc(d.reason||'Demurrage')}</td>
+            <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(d.claimed)||'—')} - ${esc(d.reason||'Deadhead')}</td>
             ${payCell(rp, fp,
               `data-demurrage="${e.id}" data-didx="${di}" data-dkey="realPay"`,
               `data-demurrage="${e.id}" data-didx="${di}" data-dkey="finalPaid"`)}
@@ -2379,8 +2379,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     const weekLabel = !lw ? '' : lw.sched
       ? `${lw.sched.tab==='last'?'Last':'This'} week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}${lw.week.extraCount?` (${lw.week.extraCount} extra)`:''}`
       : `Week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}`;
-    const dayBody = !lw ? '' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
-        ${lw.week.days.map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${d.extra ? '<span style="color:#c62828;font-weight:800;">Extra</span>' : 'Day '+d.n} <span style="font-weight:400;opacity:.75;">&middot; ${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}</span></span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? (d.when==='future' ? 'upcoming' : d.when==='today' ? 'today' : 'no log') : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
+    const dayBody = (!lw || (lw.sched && !lw.week.days.some(d=>!d.off))) ? '' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
+        ${lw.week.days.filter(d=>!(lw.sched && d.off)).map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}${d.extra ? ' <span style="color:#c62828;font-weight:800;font-size:10px;">Extra</span>' : ''}</span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? (d.when==='future' ? 'upcoming' : d.when==='today' ? 'today' : 'no log') : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
       </div>`;
     const lwHtml = lw ? `<div style="background:linear-gradient(135deg,rgba(70,98,79,.16),rgba(181,80,47,.14)),var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
@@ -2500,7 +2500,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
               <div class="claimrow-info">
                 <div class="claimrow-top">
                   <span class="claimtime">${esc(claimedDisplay(d.claimed))||'&mdash;'}</span>
-                  <span class="claimkind">${esc(d.reason)||'Demurrage'}</span>
+                  <span class="claimkind">${esc(d.reason)||'Deadhead'}</span>
                 </div>
                 <span class="claimref">Ref: ${esc(d.ref)||'&mdash;'}${timeRangeLabel(d.start, d.end)}</span>
               </div>
@@ -2635,7 +2635,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         <div class="tab ${view==='paycheck'?'active':''}" id="tab_paycheck">Pay Check</div>
         <div class="tab ${view==='rates'?'active':''}" id="tab_rates">Trip Rates</div>
         <div class="tab ${view==='deleted'?'active':''}" id="tab_deleted">Trash${deletedEntries.length?` (${deletedEntries.length})`:''}</div>
-        <div class="tab ${view==='data'?'active':''}" id="tab_data">Data</div>
+        <div class="tab ${view==='data'?'active':''}" id="tab_data">Settings</div>
       </div>
 
       ${view==='entry' ? renderEntryForm() : view==='rates' ? renderRates() : view==='fuel' ? renderFuelPins() : view==='deleted' ? renderDeleted() : view==='data' ? renderData() : view==='paycheck' ? renderPayCheck() : renderLog()}
@@ -2766,7 +2766,16 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         };
         if(site){
           site.oninput = e=>{ form.tmw.site = e.target.value.toUpperCase(); e.target.value = form.tmw.site; };
-          site.onblur = ()=> renderSavingFocus();
+          // Update the rate hint in place. A full re-render here replaced the buttons while a tap was in
+          // progress, so the first tap on Split Load / Add to Queue after typing a site was lost.
+          site.onblur = ()=>{
+            const rm = findRate(form.tmw.site);
+            const h = app.querySelector('[data-ratehint]');
+            if(!h) return;
+            if(!form.tmw.site){ h.style.visibility = 'hidden'; h.innerHTML = '&nbsp;'; return; }
+            h.style.visibility = '';
+            h.textContent = rm ? `Rate on file: $${rm}` : 'No rate on file \u2014 add one in Trip Rates';
+          };
         }
 
         const splitNo = $('#split_no'), splitYes = $('#split_yes');
@@ -2860,9 +2869,27 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       app.querySelector('#sel_toggle')?.addEventListener('click', ()=>{ selectMode = !selectMode; selectedIds.clear(); render(); });
       app.querySelector('#sel_delete')?.addEventListener('click', ()=>{
         const ids = [...selectedIds].filter(id=>entries.some(e=>e.id===id));
-        if(!ids.length) return;
+        // attached deadheads (nested claims) selected on their own: key "dm:<entryId>:<idx>"
+        const dmSel = [...selectedIds].filter(k=>k.startsWith('dm:')).map(k=>{ const a=k.split(':'); return {id:a[1], di:+a[2]}; })
+          .filter(x=>!ids.includes(x.id) && entries.some(e=>e.id===x.id && e.dh && e.dh.demurrages && e.dh.demurrages[x.di]));
+        if(!ids.length && !dmSel.length) return;
+        if(!ids.length){
+          confirmModal(`Delete ${dmSel.length} selected deadhead${dmSel.length===1?'':'s'}?`, ()=>{
+            const snap = JSON.parse(JSON.stringify(entries));
+            const byEntry = {};
+            dmSel.forEach(x=>{ (byEntry[x.id]=byEntry[x.id]||[]).push(x.di); });
+            Object.keys(byEntry).forEach(id=>{
+              const en = entries.find(e=>e.id===id);
+              en.dh.demurrages = en.dh.demurrages.filter((_,i)=>!byEntry[id].includes(i));
+            });
+            selectedIds.clear(); selectMode = false;
+            saveEntries(); render();
+            undoToast(`Deleted ${dmSel.length} deadhead${dmSel.length===1?'':'s'}`, ()=>{ entries = snap; saveEntries(); render(); });
+          });
+          return;
+        }
         const demCount = entries.filter(e=>ids.includes(e.id) && e.type==='DH' && e.dh && e.dh.demurrages).reduce((n,e)=>n+e.dh.demurrages.length,0);
-        const msg = `Move ${ids.length} selected entr${ids.length===1?'y':'ies'} to Trash?` + (demCount ? ` This includes ${demCount} attached demurrage${demCount===1?'':'s'}.` : '') + ' They are permanently deleted after 30 days.';
+        const msg = `Move ${ids.length} selected entr${ids.length===1?'y':'ies'} to Trash?` + (demCount ? ` This includes ${demCount} attached deadhead${demCount===1?'':'s'}.` : '') + ' They are permanently deleted after 30 days.';
         confirmModal(msg, ()=>{
           const removed = entries.filter(e=>ids.includes(e.id)).map(e=>({...e, deletedAt: Date.now(), deleteReason: 'user'}));
           entries = entries.filter(e=>!ids.includes(e.id));
@@ -2895,7 +2922,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             // keep the entry (and its demurrages) alive. Once the last demurrage
             // is removed via its own Del button, the normal "delete whole entry"
             // path below becomes available again for what's left.
-            confirmModal(`Delete this claim? Its ${demurrageCount} attached demurrage${demurrageCount===1?'':'s'} will be kept.`, ()=>{
+            confirmModal(`Delete this claim? Its ${demurrageCount} attached deadhead${demurrageCount===1?'':'s'} will be kept.`, ()=>{
               target.dh.start = '';
               target.dh.end = '';
               target.dh.claimed = '';
@@ -2940,6 +2967,16 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           cb.setAttribute('aria-label','Select entry');
           cb.style.cssText = 'width:26px;height:26px;accent-color:var(--rust);cursor:pointer;flex:none;margin:0 6px;';
           cb.onchange = ()=>{ if(cb.checked) selectedIds.add(id); else selectedIds.delete(id); refreshSelBar(); };
+          btn.replaceWith(cb);
+        });
+        // attached deadheads get a checkbox too
+        app.querySelectorAll('[data-del-demurrage]').forEach(btn=>{
+          const key = 'dm:'+btn.getAttribute('data-del-demurrage')+':'+btn.getAttribute('data-del-demurrage-idx');
+          const cb = document.createElement('input');
+          cb.type = 'checkbox'; cb.className = 'sel_cb'; cb.checked = selectedIds.has(key);
+          cb.setAttribute('aria-label','Select entry');
+          cb.style.cssText = 'width:26px;height:26px;accent-color:var(--rust);cursor:pointer;flex:none;margin:0 6px;';
+          cb.onchange = ()=>{ if(cb.checked) selectedIds.add(key); else selectedIds.delete(key); refreshSelBar(); };
           btn.replaceWith(cb);
         });
         refreshSelBar();
@@ -2991,7 +3028,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       app.querySelectorAll('[data-del-demurrage]').forEach(btn=>{
         btn.onclick = e=>{
           const id = e.currentTarget.dataset.delDemurrage, di = +e.currentTarget.dataset.delDemurrageIdx;
-          confirmModal('Delete this demurrage?', ()=>{
+          confirmModal('Delete this deadhead?', ()=>{
             const entry = entries.find(en=>en.id===id);
             if(!entry) return;
             entry.dh.demurrages.splice(di,1);
@@ -3659,7 +3696,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     });
   }
 
-  // ---- Fixed work schedules (Data tab) ----
+  // ---- Fixed work schedules (Settings tab) ----
   const SCHEDULE_TYPES = [
     { id:'5on3_5on2', label:'5 on 3 off, 5 on 2 off', blocks:[[5,3],[5,2]] },
     { id:'5on2_5on3', label:'5 on 2 off, 5 on 3 off', blocks:[[5,2],[5,3]] },
@@ -4082,7 +4119,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   function exportAll(){
     const stamp = new Date().toISOString().slice(0,10);
     // Section 1: Log entries
-    const entryHeaders = ['__section__','Date','Truck','Type','Number','Site/Reason','Kind of Waiting','Claimed Time','Reference Number','Real Pay','Final Paid','Start','End','Comments'];
+    const entryHeaders = ['__section__','Date','Truck','Type','Number','Site/Reason','Kind of Waiting','Claimed Time','Reference Number','Real Pay','Final Paid','Start','End','Comments','Split Load'];
     const entryRows = [entryHeaders];
     const sorted = [...entries].sort((a,b)=> a.date.localeCompare(b.date) || a.created - b.created);
     sorted.forEach(e=>{
@@ -4094,10 +4131,10 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       } else {
         if(e.tmw.waitings.length){
           e.tmw.waitings.forEach(w=>{
-            entryRows.push(['entries', e.date, e.truck, 'TMW', e.tmw.number, e.tmw.site, w.kind||'', w.claimed||'', w.ref||'', e.realPay, e.finalPaid, w.start||'', w.end||'', w.comment||'']);
+            entryRows.push(['entries', e.date, e.truck, 'TMW', e.tmw.number, e.tmw.site, w.kind||'', w.claimed||'', w.ref||'', e.realPay, e.finalPaid, w.start||'', w.end||'', w.comment||'', e.tmw.split===true?'Yes':'']);
           });
         } else {
-          entryRows.push(['entries', e.date, e.truck, 'TMW', e.tmw.number, e.tmw.site, '', '', '', e.realPay, e.finalPaid, '', '', e.comment||'']);
+          entryRows.push(['entries', e.date, e.truck, 'TMW', e.tmw.number, e.tmw.site, '', '', '', e.realPay, e.finalPaid, '', '', e.comment||'', e.tmw.split===true?'Yes':'']);
         }
       }
     });
@@ -4199,7 +4236,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     const user  = localStorage.getItem('worklog:gh_user')||'';
     const repo  = localStorage.getItem('worklog:gh_repo')||'';
     const token = localStorage.getItem('worklog:gh_token')||'';
-    if(!user||!repo||!token){ toast('GitHub not configured — enter details in Data tab'); return; }
+    if(!user||!repo||!token){ toast('GitHub not configured — enter details in Settings tab'); return; }
     toast('Backing up to GitHub…');
     const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/worklog-backup.json`;
     const content = btoa(unescape(encodeURIComponent(buildBackupPayload())));
@@ -4233,7 +4270,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     const user  = localStorage.getItem('worklog:gh_user')||'';
     const repo  = localStorage.getItem('worklog:gh_repo')||'';
     const token = localStorage.getItem('worklog:gh_token')||'';
-    if(!user||!repo||!token){ toast('GitHub not configured — enter details in Data tab'); return; }
+    if(!user||!repo||!token){ toast('GitHub not configured — enter details in Settings tab'); return; }
     if(!confirm('Restore from GitHub? This will replace all current data with the latest backup.')) return;
     toast('Fetching backup from GitHub…');
     const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/worklog-backup.json`;
@@ -4334,7 +4371,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             finalPaid: hdr.indexOf('final paid'),
             start: hdr.indexOf('start'),
             end: hdr.indexOf('end'),
-            comments: hdr.indexOf('comments')
+            comments: hdr.indexOf('comments'),
+            split: hdr.indexOf('split load')
           };
           const dataRows = getSectionRows(entryHeaderIdx).filter(r=>(r[idx.section]||'').trim().toLowerCase()==='entries');
           const groups = new Map();
@@ -4437,7 +4475,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
               entry = {
                 id:'e_'+Date.now()+'_'+Math.random().toString(36).slice(2,7)+'_'+ic,
                 created: Date.now(), date: g.date, truck: g.truck, type:'TMW',
-                dh:null, tmw:{ number: g.number, site: g.site, waitings },
+                dh:null, tmw:{ number: g.number, site: g.site, waitings, split: idx.split>-1 && g.rows.some(r=>/^(yes|true|1|split)$/i.test((r[idx.split]||'').trim())) },
                 realPay:g.realPay, finalPaid:g.finalPaid,
                 comment: idx.comments>-1 ? (firstRow[idx.comments]||'') : '',
                 finalPaidAt: null
@@ -4448,6 +4486,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             if(xi>-1){
               const prev = entries[xi];
               entry.id = prev.id; entry.created = prev.created;
+              // An older CSV has no Split Load column: keep the split flag already on this trip instead of clearing it.
+              if(entry.type==='TMW' && idx.split===-1 && prev.tmw && prev.tmw.split===true) entry.tmw.split = true;
               // If this entry was already fully Final Paid before the import (same
               // status, not a fresh transition), keep its original finalPaidAt
               // instead of the Date.now() computed above — otherwise re-importing
