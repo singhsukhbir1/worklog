@@ -300,6 +300,13 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   const selectedIds = new Set();
   let visibleLogIds = [];            // ids currently shown in View Logs (for Select All)
   let payFilter = 'all';
+  // Pay Check filters (Real/Final pending): for Deadhead entries show only the claims that are still pending.
+  // Never applies to TMW entries, and not while a number search is active (search ignores filters).
+  function dhHideClaim(c){
+    if(payFilter==='all' || searchQuery.trim()) return false;
+    const k = payFilter==='real_pending' ? 'realPay' : 'finalPaid';
+    return (c[k]||'No') === 'Yes';
+  }
   let payCutoffDate = '';
   let payViewMode = 'list'; // 'detail' | 'list'
   let searchQuery = ''; // shared between View Logs and Pay Check - matches DH#/TMW#/ref# by partial substring
@@ -311,6 +318,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   let deletedEntries = [];
   let schedules = [];        // fixed work schedules [{id,type,start,active}] — synced per user id
   let payWeekTab = 'this';   // Pay Check card: 'this' | 'last' week (schedule-based)
+  let schedViewMonth = '';   // 'YYYY-MM' month shown in the schedule calendar ('' = current month)
   let scheduleDraft = null;  // in-progress 'Set Schedule' flow {step:'type'|'date'|'confirm', type, start}
   let _focusId = null, _focusCursor = null;
   let demurrageForm = null;
@@ -845,8 +853,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-04 21:54';
-  const APP_VERSION = '8.2';
+  const BUILD_TIME_MST = '2026-12-05 03:10';
+  const APP_VERSION = '8.4';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -2181,7 +2189,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       // ── DH claims — non-indented ──────────────────────────────────────────
       dhEntries.forEach(e=>{
         const claimed = e.dh.claimed || calcClaimedValue(e.dh.start, e.dh.end);
-        {
+        if(!(payFilter!=='all' && !searchQuery.trim() && (!claimed || dhHideClaim(e.dh)))){
           const rp = e.dh.realPay||'No', fp = e.dh.finalPaid||'No';
           const bg = fp==='Yes'?'#dca8d9':rp==='Yes'?'#a8d9dc':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
@@ -2193,6 +2201,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           </tr>`;
         }
         (e.dh.demurrages||[]).forEach((d,di)=>{
+          if(dhHideClaim(d)) return;
           const rp = d.realPay||'No', fp = d.finalPaid||'No';
           const bg = fp==='Yes'?'#dca8d9':rp==='Yes'?'#a8d9dc':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
@@ -2471,7 +2480,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             ${claimed && !e.restored && dhAllFinalPaid(e) && e.finalPaidAt ? `<span class="autodel">Auto-deletes ${esc(daysLeftLabel(e.finalPaidAt))}</span>` : ''}
           </div>
           <div class="logrow-meta">Truck ${esc(e.truck)}</div>`;
-        if(claimed){
+        if(claimed && !dhHideClaim(e.dh)){
           const dhStatus = dhClaimFinal==='Yes'?'paid-final':(dhClaimReal==='Yes'?'paid-real':'');
           html += `<div class="claimrow ${dhStatus}" style="flex-wrap:wrap;">
             <div class="claimrow-info">
@@ -2495,6 +2504,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         }
         if(e.dh.demurrages && e.dh.demurrages.length){
           e.dh.demurrages.forEach((d,di)=>{
+            if(dhHideClaim(d)) return;
             const dStatus = (d.finalPaid||'No')==='Yes'?'paid-final':((d.realPay||'No')==='Yes'?'paid-real':'');
             html += `<div class="claimrow ${dStatus}" style="flex-wrap:wrap;">
               <div class="claimrow-info">
@@ -3735,6 +3745,55 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     }
     return h + `</div>`;
   }
+  // Month-by-month schedule calendar: 3 months back to 1 year ahead of today.
+  function schedAddMonths(ym, k){ const p=ym.split('-').map(Number); const t=p[0]*12+(p[1]-1)+k; return Math.floor(t/12)+'-'+String(t%12+1).padStart(2,'0'); }
+  function schedShiftDate(ds, months){ // today +/- months, day clamped to the target month's length
+    const p=ds.split('-').map(Number); const ym=schedAddMonths(p[0]+'-'+String(p[1]).padStart(2,'0'), months).split('-').map(Number);
+    const dim=new Date(Date.UTC(ym[0], ym[1], 0)).getUTCDate();
+    return ym[0]+'-'+String(ym[1]).padStart(2,'0')+'-'+String(Math.min(p[2],dim)).padStart(2,'0');
+  }
+  function scheduleCalendarHtml(s){
+    const today = todayMST(), curYm = today.slice(0,7);
+    const minDate = schedShiftDate(today,-3), maxDate = schedShiftDate(today,12);
+    const minYm = minDate.slice(0,7), maxYm = maxDate.slice(0,7);
+    let ym = schedViewMonth || curYm;
+    if(ym < minYm) ym = minYm; if(ym > maxYm) ym = maxYm;
+    const [y,m] = ym.split('-').map(Number);
+    const first = dayNum(ym+'-01'), dim = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    const lead = new Date(first*DAY_MS).getUTCDay();
+    const weeks = Math.ceil((lead+dim)/7);
+    let onN=0, offN=0;
+    let cells = '';
+    for(let i=0;i<weeks*7;i++){
+      const d = i-lead+1;
+      if(d<1 || d>dim){ cells += '<div></div>'; continue; }
+      const ds = dayStr(first+d-1);
+      const inRange = ds>=minDate && ds<=maxDate;
+      const info = inRange ? scheduleDayInfo(s.type, s.start, ds) : null;
+      if(info){ if(info.on) onN++; else offN++; }
+      const bg = !info ? 'transparent' : info.on ? '#eaf1ea' : '#fde0de';
+      const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : '#c62828';
+      cells += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid #e8a5a1' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
+        <div style="font-size:11px;${ds===today?'font-weight:800;':''}">${d}</div>
+        <div style="font-size:10px;font-weight:800;">${info ? (info.on?'ON':'OFF') : '&ndash;'}</div></div>`;
+    }
+    const btn = (act, label, dis) => `<button class="delbtn editbtn" data-sch-month="${act}" ${dis?'disabled':''} style="padding:6px 12px;font-size:13px;font-weight:800;${dis?'opacity:.35;':''}">${label}</button>`;
+    const title = new Date(Date.UTC(y, m-1, 1)).toLocaleDateString(undefined,{month:'long',year:'numeric',timeZone:'UTC'});
+    return `<div style="margin-top:12px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+        ${btn('prev','&lsaquo;', ym<=minYm)}
+        <div style="text-align:center;"><div style="font-size:14px;font-weight:800;color:var(--ink);">${esc(title)}</div>
+          <div style="font-size:11px;color:var(--muted);">${onN} on &middot; ${offN} off</div></div>
+        ${btn('next','&rsaquo;', ym>=maxYm)}
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px;">
+        ${['S','M','T','W','T','F','S'].map(x=>`<div style="text-align:center;font-size:10px;font-weight:800;color:var(--muted);">${x}</div>`).join('')}${cells}
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px;">
+        <span style="font-size:11px;color:var(--muted);">Shows ${esc(fmtSchedDate(minDate))} &ndash; ${esc(fmtSchedDate(maxDate))}</span>
+        ${ym!==curYm ? `<button class="delbtn editbtn" data-sch-month="today" style="padding:5px 10px;font-size:11px;">Today</button>` : ''}
+      </div></div>`;
+  }
   // Small ON/OFF pill for today, from the active schedule (empty if none set / not started yet)
   function scheduleBadgeHtml(){
     const s = schedules.find(x=>x.active);
@@ -3839,7 +3898,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             <button class="delbtn" style="padding:6px 10px;font-size:11px;" data-sch-del="${esc(s.id)}">Del</button>
           </div>
         </div>
-        ${s.active ? scheduleGridHtml(s, today, 5) : ''}
+        ${s.active ? scheduleCalendarHtml(s) : ''}
       </div>`;
     });
     if(!schedules.length && !scheduleDraft) h += `<div style="font-size:13px;color:var(--muted);margin-bottom:10px;">No schedule set yet.</div>`;
@@ -3886,6 +3945,13 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   function bindScheduleEvents(){
     const $ = sel => app.querySelector(sel);
     $('#sch_add')?.addEventListener('click', ()=>{ scheduleDraft = { step:'type', choice:'', offStart:todayMST(), offLen:0 }; render(); });
+    app.querySelectorAll('[data-sch-month]').forEach(b=>{
+      b.onclick = ()=>{
+        const cur = schedViewMonth || todayMST().slice(0,7), a = b.dataset.schMonth;
+        schedViewMonth = a==='prev' ? schedAddMonths(cur,-1) : a==='next' ? schedAddMonths(cur,1) : '';
+        render();
+      };
+    });
     $('#sch_cancel')?.addEventListener('click', ()=>{ scheduleDraft = null; render(); });
     app.querySelectorAll('[data-sch-type]').forEach(b=>{
       b.onclick = ()=>{ scheduleDraft.choice = b.dataset.schType; scheduleDraft.step = 'off'; render(); };
