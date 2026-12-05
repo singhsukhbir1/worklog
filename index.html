@@ -251,6 +251,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   .tab:nth-child(-n+3){flex:1 1 31%;}
   .tab:nth-child(n+4){flex:1 1 22%;}
 }
+@media (min-width: 385px) and (max-width: 480px){
+  .tab{font-size:12px;letter-spacing:.01em;}
+}
 </style>
 
 <script>
@@ -845,8 +848,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-04 21:54';
-  const APP_VERSION = '8.2';
+  const BUILD_TIME_MST = '2026-12-05 00:02';
+  const APP_VERSION = '8.3';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
