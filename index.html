@@ -370,14 +370,6 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     arr = [...new Set(arr)];
     return arr.some(k=>!other.has(k)) ? arr.filter(k=>k!=='trash') : arr;
   }
-  // Device date/time, e.g. "Fri, Dec 11 \u00b7 01:20:05"
-  function hdrClockText(){
-    const d = new Date();
-    const day = new Intl.DateTimeFormat('en-US',{weekday:'short', month:'short', day:'numeric'}).format(d);
-    const tm = new Intl.DateTimeFormat('en-GB',{hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).format(d);
-    return day + ' \u00b7 ' + tm;
-  }
-  setInterval(()=>updateSyncNow(), 1000);
   function syncNowInfo(){
     const showing = syncInFlight || Date.now() < syncShowUntil;
     if(showing){
@@ -395,7 +387,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     if(hasPendingSync) return { t:'Waiting to sync ('+waiting+')', c:'#b87400' };
     // finished: show "All synced" for 1.5s, then clear the status (nothing left on screen when idle)
     if(lastSyncedAt && Date.now()-lastSyncedAt < 1500) return { t:'\u2713 All synced', c:'#2e7d32' };
-    return { t: hdrClockText(), c:'var(--ink)' };   // idle: device date + time (with seconds)
+    return { t:'', c:'#2e7d32' };
   }
   let _syncTimer = null;
   function syncTickStart(){
@@ -930,8 +922,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-11 01:21';
-  const APP_VERSION = '9.5';
+  const BUILD_TIME_MST = '2026-12-11 01:39';
+  const APP_VERSION = '9.6';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
