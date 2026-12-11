@@ -79,8 +79,9 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .hdr-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;}
 .hdr h1{flex-shrink:0;font-size:17px;letter-spacing:.03em;text-transform:uppercase;margin:0;font-weight:800;white-space:nowrap;}
 .hdr-sync{font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
-.hdr-status{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px;}
-.hdr-status .who{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;}
+.hdr-status{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:nowrap;margin-top:6px;}
+.hdr-status .who{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;min-width:0;}
+.hdr-status #hdr_syncnow{font-size:12px;font-weight:800;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
 .hdr-status button{font-size:10px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:4px;padding:4px 7px;cursor:pointer;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex-shrink:0;}
 
 .tabs{display:flex;gap:8px;margin-bottom:18px;}
@@ -337,6 +338,71 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   let authLoading = false;
   let firebaseReady = false;
   let hasPendingSync = localStorage.getItem('worklog:pending_sync') === '1';
+  // What is (or is waiting to be) uploaded: 'entries' | 'rates' | 'fuel pins' | 'trash' | 'schedule'
+  const syncDirty = new Set(); let syncInFlight = false, lastSyncedWhat = [], lastSyncedAt = 0;
+  // Display-only: keep the "Syncing ..." text up for at least 1s even when the upload finishes instantly.
+  // This never delays the upload itself (it is sent immediately), so closing the app cannot lose data.
+  let syncShowUntil = 0, syncShowStart = 0; const syncShown = new Set();
+  function markDirty(k){ syncDirty.add(k); }
+  // Which entries changed since the previous save, as short labels ("TMW 4594872", "DH 4528894")
+  let entrySnap = null;
+  function entryRefLabel(e){
+    if(!e) return 'entry';
+    if(e.type==='TMW') return 'TMW ' + ((e.tmw && e.tmw.number) || '');
+    if(e.type==='DH')  return 'DH '  + ((e.dh && e.dh.number) || '');
+    return 'entry';
+  }
+  function snapEntries(){ entrySnap = new Map(entries.map(e=>[e.id, {j:JSON.stringify(e), l:entryRefLabel(e)}])); }
+  function markEntriesDirty(){
+    if(!entrySnap){ markDirty('entries'); snapEntries(); return; }
+    const labels = [];
+    entries.forEach(e=>{ const o = entrySnap.get(e.id); if(!o || o.j !== JSON.stringify(e)) labels.push(entryRefLabel(e).trim()); });
+    const cur = new Set(entries.map(e=>e.id));
+    entrySnap.forEach((o,id)=>{ if(!cur.has(id)) labels.push('del ' + o.l.trim()); });
+    if(!labels.length) markDirty('entries');
+    else labels.forEach(markDirty);
+    snapEntries();
+  }
+  // A delete/restore touches both the entry list and Trash; count it once (hide the 'trash' item
+  // whenever an entry item is present). A Trash-only change (e.g. emptying Trash) still counts as 1.
+  function syncVisible(arr){
+    const other = new Set(['rates','fuel pins','schedule','trash']);
+    arr = [...new Set(arr)];
+    return arr.some(k=>!other.has(k)) ? arr.filter(k=>k!=='trash') : arr;
+  }
+  // Device date/time, e.g. "Fri, Dec 11 \u00b7 01:20:05"
+  function hdrClockText(){
+    const d = new Date();
+    const day = new Intl.DateTimeFormat('en-US',{weekday:'short', month:'short', day:'numeric'}).format(d);
+    const tm = new Intl.DateTimeFormat('en-GB',{hour:'2-digit', minute:'2-digit', second:'2-digit', hour12:false}).format(d);
+    return day + ' \u00b7 ' + tm;
+  }
+  setInterval(()=>updateSyncNow(), 1000);
+  function syncNowInfo(){
+    const showing = syncInFlight || Date.now() < syncShowUntil;
+    if(showing){
+      const items = syncVisible([...syncShown, ...(syncInFlight ? syncDirty : [])]);
+      const N = Math.max(1, items.length);
+      const dur = Math.max(1, syncShowUntil - syncShowStart);
+      let n = 1 + Math.floor((Date.now() - syncShowStart) / dur * N);
+      n = Math.max(1, Math.min(N, n));
+      if(syncInFlight && N > 1) n = Math.min(n, N-1);   // never claim 100% until the upload really finished
+      const cur = items[n-1] || '';
+      return { t:'⟳ Synced ('+n+'/'+N+')' + (cur && cur!=='entries' && cur!=='data' ? ' '+cur : ''), c:'#b87400' };
+    }
+    const waiting = Math.max(1, syncVisible([...syncDirty]).length);
+    if(!isOnline()) return { t: hasPendingSync ? 'Offline · '+waiting+' waiting' : 'Offline', c:'#c62828' };
+    if(hasPendingSync) return { t:'Waiting to sync ('+waiting+')', c:'#b87400' };
+    // finished: show "All synced" for 1.5s, then clear the status (nothing left on screen when idle)
+    if(lastSyncedAt && Date.now()-lastSyncedAt < 1500) return { t:'\u2713 All synced', c:'#2e7d32' };
+    return { t: hdrClockText(), c:'var(--ink)' };   // idle: device date + time (with seconds)
+  }
+  let _syncTimer = null;
+  function syncTickStart(){
+    if(_syncTimer) return;
+    _syncTimer = setInterval(()=>{ updateSyncNow(); if(!(syncInFlight || Date.now() < syncShowUntil || Date.now() - lastSyncedAt < 1600)){ clearInterval(_syncTimer); _syncTimer = null; } }, 100);
+  }
+  function updateSyncNow(){ const el = document.getElementById('hdr_syncnow'); if(!el) return; const i = syncNowInfo(); if(el.textContent !== i.t) el.textContent = i.t; el.style.color = i.c; }
   let _prevLastSyncMs = 0; // last confirmed sync BEFORE the current cloud pull stamped a new one
   // The baked-in/admin-global baseline in effect for the CURRENT session, captured once
   // in loadEntries(). saveRates()/saveFuelPins() diff against this so that saving one
@@ -460,6 +526,13 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       updateConnIndicator();
       return;
     }
+    const batch = new Set(syncDirty);
+    const _now = Date.now();
+    if(_now >= syncShowUntil){ syncShown.clear(); syncShowStart = _now; }
+    batch.forEach(k=>syncShown.add(k));
+    // display length: at least 1s, a little longer when there are many items so the counter can step 1..N
+    syncShowUntil = Math.max(syncShowUntil, syncShowStart + Math.max(1000, Math.min(2500, Math.max(1,syncShown.size) * 150)));
+    syncInFlight = true; syncTickStart(); updateSyncNow();
     try {
       const uid = currentUser.userId;
       await fbSetDoc(`users/${uid}/data/worklog`, {
@@ -473,11 +546,15 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       localStorage.setItem('worklog:last_fb_sync', new Date().toISOString());
       hasPendingSync = false;
       localStorage.removeItem('worklog:pending_sync');
+      lastSyncedWhat = [...batch]; lastSyncedAt = Math.max(Date.now(), syncShowUntil);
+      batch.forEach(k=>syncDirty.delete(k));
+      syncInFlight = false;
       updateConnIndicator();
     } catch(e){
       console.error('Firebase sync failed', e);
       hasPendingSync = true;
       localStorage.setItem('worklog:pending_sync', '1');
+      syncInFlight = false;
       updateConnIndicator();
     }
   }
@@ -752,7 +829,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           try{ if(rates.length) localStorage.setItem('worklog:rates', JSON.stringify(rates)); }catch(e){}
           try{ if(fuelPins.length) localStorage.setItem('worklog:fuelpins', JSON.stringify(fuelPins)); }catch(e){}
           try{ localStorage.setItem('worklog:deleted', JSON.stringify(deletedEntries)); }catch(e){}
-          if(entriesChanged){ autoBackup(); fbSyncToCloud(); }
+          if(entriesChanged){ autoBackup(); markDirty('entries'); fbSyncToCloud(); }
         }
       } else {
         // Offline: check against locally cached PIN if available
@@ -853,8 +930,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-05 03:10';
-  const APP_VERSION = '8.4';
+  const BUILD_TIME_MST = '2026-12-11 01:21';
+  const APP_VERSION = '9.5';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -902,6 +979,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     }
     const syncLabel = document.getElementById('hdr_sync_label');
     if(syncLabel) syncLabel.textContent = headerSyncLabel();
+    updateSyncNow();
   }
   payCutoffDate = todayMST();
 
@@ -1439,6 +1517,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     }catch(e){}
     if(!editingId && !form.truck) form.truck = lastTruckForDate(form.date);
     loaded = true;
+    snapEntries();
     renderApp();
     // Clear any previously-created timers before starting new ones — loadEntries()
     // can run more than once per page session (login, register, or signing out and
@@ -1457,6 +1536,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       if(clockEl) clockEl.textContent = nowMSTTime();
       const syncEl = document.getElementById('hdr_sync_label');
       if(syncEl) syncEl.textContent = headerSyncLabel();
+      updateSyncNow();
       const schedEl = document.getElementById('hdr_sched_wrap');
       if(schedEl){ const b = scheduleBadgeHtml(); if(schedEl.innerHTML !== b) schedEl.innerHTML = b; }
     }, 1000);
@@ -1465,7 +1545,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     try{
       localStorage.setItem('worklog:entries', JSON.stringify(entries));
       autoBackup();
-      fbSyncToCloud();
+      markEntriesDirty(); fbSyncToCloud();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
   }
   function saveRates(){
@@ -1484,7 +1564,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         localStorage.setItem('worklog:rates', JSON.stringify(personal));
       }
       autoBackup();
-      fbSyncToCloud();
+      markDirty('rates'); fbSyncToCloud();
       if(isAdmin()) fbSaveGlobalDefaults();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
   }
@@ -1502,14 +1582,14 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         localStorage.setItem('worklog:fuelpins', JSON.stringify(personal));
       }
       autoBackup();
-      fbSyncToCloud();
+      markDirty('fuel pins'); fbSyncToCloud();
       if(isAdmin()) fbSaveGlobalDefaults();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
   }
   function saveDeletedEntries(){
     try{
       localStorage.setItem('worklog:deleted', JSON.stringify(deletedEntries));
-      fbSyncToCloud();
+      markDirty('trash'); fbSyncToCloud();
     }catch(e){ console.error('save failed', e); }
   }
   function purgeOldDeleted(){
@@ -2635,7 +2715,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         </div>
         <div class="hdr-status">
           <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span id="hdr_sched_wrap" style="flex-shrink:0;">${scheduleBadgeHtml()}</span><span class="who">👤 ${esc(currentUser.displayName)}</span></span>
-          <button id="btn_profile">Profile</button>
+          <span id="hdr_syncnow" style="color:${syncNowInfo().c}" title="What is syncing to your account right now">${esc(syncNowInfo().t)}</span>
         </div>
       </div>
       <div class="tabs">
@@ -3861,7 +3941,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     try{
       localStorage.setItem('worklog:schedules', JSON.stringify(schedules));
       autoBackup();
-      fbSyncToCloud();
+      markDirty('schedule'); fbSyncToCloud();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
   }
   // What the user picks in the wizard. The two alternating 5-on layouts are one choice here;
@@ -4070,6 +4150,14 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       : 'No connection to the Google server right now — changes are saved on this device and will sync once you\'re back online.';
 
     return `
+      <div class="card">
+        <h2>Account</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="min-width:0;"><div style="font-size:14px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👤 ${esc(currentUser.displayName)}</div>
+          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Name, PIN and sign out</div></div>
+          <button class="btn primary" id="btn_profile" style="flex:none;padding:10px 18px;">Profile</button>
+        </div>
+      </div>
       <div class="card">
         <h2>App Info</h2>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;">
@@ -4860,7 +4948,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         try{ localStorage.setItem('worklog:deleted', JSON.stringify(deletedEntries)); }catch(e){}
         // Only push back to the cloud/GitHub if we actually found local-only entries
         // (e.g. added while offline) that the cloud copy didn't have yet.
-        if(entriesChanged){ autoBackup(); fbSyncToCloud(); }
+        if(entriesChanged){ autoBackup(); markDirty('entries'); fbSyncToCloud(); }
       }
       loadEntries();
       startRealtimeSync();
