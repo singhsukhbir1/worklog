@@ -75,7 +75,10 @@ html[data-theme="dark"] iframe{
 body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color .2s,color .2s;}
 #app{max-width:880px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom));}
 
-.hdr{border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:16px;position:sticky;top:0;z-index:30;background:var(--paper);padding-top:max(6px,env(safe-area-inset-top));}
+.hdr{border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:16px;position:sticky;top:0;z-index:30;background:var(--paper);
+  /* extend the header up under the status bar/notch (negative margin) and push its content back down (padding),
+     so it looks identical at rest, and while stuck the background covers the notch area without any extra gap */
+  padding-top:calc(env(safe-area-inset-top) + 6px);margin-top:calc(-1 * (env(safe-area-inset-top) + 6px));}
 .hdr-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;}
 .hdr h1{flex-shrink:0;font-size:17px;letter-spacing:.03em;text-transform:uppercase;margin:0;font-weight:800;white-space:nowrap;}
 .hdr-sync{font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
@@ -922,8 +925,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-12 04:41';
-  const APP_VERSION = '9.7';
+  const BUILD_TIME_MST = '2026-12-12 15:13';
+  const APP_VERSION = '9.8';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
