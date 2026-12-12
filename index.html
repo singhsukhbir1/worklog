@@ -75,7 +75,7 @@ html[data-theme="dark"] iframe{
 body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color .2s,color .2s;}
 #app{max-width:880px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom));}
 
-.hdr{border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:16px;}
+.hdr{border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:16px;position:sticky;top:0;z-index:30;background:var(--paper);padding-top:max(6px,env(safe-area-inset-top));}
 .hdr-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;}
 .hdr h1{flex-shrink:0;font-size:17px;letter-spacing:.03em;text-transform:uppercase;margin:0;font-weight:800;white-space:nowrap;}
 .hdr-sync{font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
@@ -922,8 +922,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-11 01:39';
-  const APP_VERSION = '9.6';
+  const BUILD_TIME_MST = '2026-12-12 04:41';
+  const APP_VERSION = '9.7';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -1967,7 +1967,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
 
     visibleLogIds = filtered.map(e=>e.id);
     if(selectMode){
-      html += `<div id="sel_bar" style="position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;margin-bottom:12px;background:var(--panel);border:2px solid var(--rust);border-radius:4px;padding:8px 10px;">
+      html += `<div id="sel_bar" style="position:sticky;top:var(--hdrh,0px);z-index:5;display:flex;gap:8px;align-items:center;margin-bottom:12px;background:var(--panel);border:2px solid var(--rust);border-radius:4px;padding:8px 10px;">
         <span id="sel_count" style="flex:1;font-size:13px;font-weight:700;color:var(--ink);"></span>
         <button id="sel_delete" class="delbtn" style="padding:8px 14px;font-size:12px;min-height:36px;">Delete</button>
       </div>`;
@@ -2679,6 +2679,10 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     render();
   }
 
+  // keep --hdrh = height of the fixed header (used by the select-mode bar so it docks right under it)
+  function syncHdrHeight(){ const h = document.getElementById('app_hdr'); if(h) document.documentElement.style.setProperty('--hdrh', h.offsetHeight + 'px'); }
+  window.addEventListener('resize', syncHdrHeight);
+  new MutationObserver(syncHdrHeight).observe(document.getElementById('app'), {childList:true});
   function renderApp(){
     const app = document.getElementById('app');
     if(!currentUser){
@@ -2697,7 +2701,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     }
     if(view !== 'log' && (selectMode || selectedIds.size)){ selectMode = false; selectedIds.clear(); } // leaving View Logs cancels select mode
     app.innerHTML = `
-      <div class="hdr">
+      <div class="hdr" id="app_hdr">
         <div class="hdr-top">
           <h1>Daily Work Log</h1>
           <div class="hdr-sync">
