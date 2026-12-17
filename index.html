@@ -403,28 +403,6 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     _syncTimer = setInterval(()=>{ updateSyncNow(); if(!(syncInFlight || Date.now() < syncShowUntil || Date.now() - lastSyncedAt < 1600)){ clearInterval(_syncTimer); _syncTimer = null; } }, 100);
   }
   function updateSyncNow(){ const el = document.getElementById('hdr_syncnow'); if(!el) return; const i = syncNowInfo(); if(el.textContent !== i.t) el.textContent = i.t; el.style.color = i.c;
-    // The globe is always visible. While syncing it spins/orbits faster, scaled to how much data is being sent;
-    // dot colour: green = online, amber = syncing/waiting, red = offline.
-    const gl = document.getElementById('hdr_globe');
-    if(gl){ try{
-      const sv = gl.querySelector('svg'); if(!sv) return;
-      const syncing = syncInFlight || Date.now() < syncShowUntil;
-      let k = 1;
-      if(syncing){
-        let bytes = 0; try{ bytes = (localStorage.getItem('worklog:entries')||'').length + (localStorage.getItem('worklog:rates')||'').length + (localStorage.getItem('worklog:fuelpins')||'').length; }catch(e){}
-        const items = Math.max(1, syncVisible([...syncShown, ...(syncInFlight ? syncDirty : [])]).length);
-        k = Math.max(2, Math.min(8, Math.round((2 + bytes/40000 + (items-1)*0.5)*2)/2));   // 2x (tiny) .. 8x (very large)
-      }
-      if(gl.dataset.k !== String(k)){
-        gl.dataset.k = String(k);
-        const set = (sel, base)=>sv.querySelectorAll(sel).forEach(a=>a.setAttribute('dur', (base/k).toFixed(3)+'s'));
-        set('animateMotion', 4); set('animate[attributeName="opacity"][dur]:not([values=".6;0"])', 4); set('animateTransform', 6); set('animate[attributeName="r"]', 2); set('.hgd animate', 2);
-      }
-      const col = !isOnline() ? '#c62828' : (syncing || hasPendingSync) ? '#b87400' : '#2e7d4f';
-      if(gl.dataset.c !== col){ gl.dataset.c = col; sv.querySelectorAll('.hgd').forEach(c=>c.setAttribute('stroke',col)); sv.querySelectorAll('.hgd2').forEach(c=>c.setAttribute('fill',col)); }
-      gl.title = !isOnline() ? 'Offline' : syncing ? 'Syncing' : 'Online';
-      if(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches && !sv.animationsPaused()) sv.pauseAnimations();
-    }catch(e){} }
   }
   let _prevLastSyncMs = 0; // last confirmed sync BEFORE the current cloud pull stamped a new one
   // The baked-in/admin-global baseline in effect for the CURRENT session, captured once
@@ -953,8 +931,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-16 00:55';
-  const APP_VERSION = '10.6';
+  const BUILD_TIME_MST = '2026-12-16 23:42';
+  const APP_VERSION = '10.7';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -2757,7 +2735,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         </div>
         <div class="hdr-status">
           <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="who">👤 ${esc(currentUser.displayName)}</span></span>
-          <span class="hdr-right"><span id="hdr_syncnow" style="color:${syncNowInfo().c}" title="What is syncing to your account right now">${esc(syncNowInfo().t)}</span><span id="hdr_globe" title="Online" aria-label="Online" style="display:inline-flex;align-items:center;flex-shrink:0;line-height:0;margin:-6px 0 -6px 2px;"><svg width="44" height="28" viewBox="0 0 44 28" aria-hidden="true"><defs><clipPath id="hgc"><circle cx="22" cy="14" r="8.5"/></clipPath><radialGradient id="hgs" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#0b2a55" stop-opacity=".35"/></radialGradient></defs><g transform="translate(22 14) rotate(-22)"><path d="M-19 0A19 5.5 0 0 1 19 0" fill="none" stroke="#9fb4c8" stroke-width=".9" stroke-dasharray="2 2.2" opacity=".6"/><g><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" path="M19 0A19 5.5 0 1 1 -19 0A19 5.5 0 1 1 19 0"/><animate attributeName="opacity" values="0;1" keyTimes="0;0.5" calcMode="discrete" dur="4s" repeatCount="indefinite"/><line x1="-6" y1="0" x2="-1.6" y2="0" stroke="#e08a00" stroke-width="1.2" stroke-linecap="round" opacity=".45"/><rect x="-1.3" y="-1.3" width="2.6" height="2.6" rx=".5" fill="#e08a00" stroke="#7a4a00" stroke-width=".5"/><rect x="-.6" y="-4.4" width="1.2" height="2.7" fill="#2f6fb5" stroke="#1b4f8a" stroke-width=".3"/><rect x="-.6" y="1.7" width="1.2" height="2.7" fill="#2f6fb5" stroke="#1b4f8a" stroke-width=".3"/></g></g><circle cx="22" cy="14" r="8.5" fill="#5da0e0"/><g clip-path="url(#hgc)"><g fill="#7bc79a"><animateTransform attributeName="transform" type="translate" from="0 0" to="-34 0" dur="6s" repeatCount="indefinite"/><g transform="translate(-12 14) scale(.74)"><path d="M-9 -4C-8 -9 -2 -9 0 -6C2 -3 -1 -1 -3 1C-5 4 -8 3 -9 -4Z"/><path d="M4 -7C8 -8 11 -5 10 -1C9 2 6 1 5 4C3 6 1 3 2 0C3 -3 2 -5 4 -7Z"/><path d="M-6 6C-3 5 0 7 -1 9C-3 10 -6 9 -6 6Z"/><path d="M7 7C9 6 11 7 10 9C8 10 6 9 7 7Z"/></g><g transform="translate(22 14) scale(.74)"><path d="M-9 -4C-8 -9 -2 -9 0 -6C2 -3 -1 -1 -3 1C-5 4 -8 3 -9 -4Z"/><path d="M4 -7C8 -8 11 -5 10 -1C9 2 6 1 5 4C3 6 1 3 2 0C3 -3 2 -5 4 -7Z"/><path d="M-6 6C-3 5 0 7 -1 9C-3 10 -6 9 -6 6Z"/><path d="M7 7C9 6 11 7 10 9C8 10 6 9 7 7Z"/></g><g transform="translate(56 14) scale(.74)"><path d="M-9 -4C-8 -9 -2 -9 0 -6C2 -3 -1 -1 -3 1C-5 4 -8 3 -9 -4Z"/><path d="M4 -7C8 -8 11 -5 10 -1C9 2 6 1 5 4C3 6 1 3 2 0C3 -3 2 -5 4 -7Z"/><path d="M-6 6C-3 5 0 7 -1 9C-3 10 -6 9 -6 6Z"/><path d="M7 7C9 6 11 7 10 9C8 10 6 9 7 7Z"/></g></g></g><circle cx="22" cy="14" r="8.5" fill="url(#hgs)" stroke="#1b4f8a" stroke-width="1.2"/><g transform="translate(22 14) rotate(-22)"><path d="M19 0A19 5.5 0 0 1 -19 0" fill="none" stroke="#7f98b0" stroke-width=".9" stroke-dasharray="2 2.2"/><g><animateMotion dur="4s" repeatCount="indefinite" rotate="auto" path="M19 0A19 5.5 0 1 1 -19 0A19 5.5 0 1 1 19 0"/><animate attributeName="opacity" values="1;0" keyTimes="0;0.5" calcMode="discrete" dur="4s" repeatCount="indefinite"/><line x1="-6" y1="0" x2="-1.6" y2="0" stroke="#e08a00" stroke-width="1.2" stroke-linecap="round" opacity=".45"/><rect x="-1.3" y="-1.3" width="2.6" height="2.6" rx=".5" fill="#e08a00" stroke="#7a4a00" stroke-width=".5"/><rect x="-.6" y="-4.4" width="1.2" height="2.7" fill="#2f6fb5" stroke="#1b4f8a" stroke-width=".3"/><rect x="-.6" y="1.7" width="1.2" height="2.7" fill="#2f6fb5" stroke="#1b4f8a" stroke-width=".3"/></g></g><circle class="hgd" cx="29" cy="7" r="2.6" fill="none" stroke="#2e7d4f" stroke-width="1"><animate attributeName="r" values="2.6;8" dur="2s" repeatCount="indefinite"/><animate attributeName="opacity" values=".6;0" dur="2s" repeatCount="indefinite"/></circle><circle class="hgd2" cx="29" cy="7" r="2.6" fill="#2e7d4f" stroke="#fff" stroke-width="1"/></svg></span></span>
+          <span class="hdr-right"><span id="hdr_syncnow" style="color:${syncNowInfo().c}" title="What is syncing to your account right now">${esc(syncNowInfo().t)}</span></span>
         </div>
       </div>
       <div class="tabs">
