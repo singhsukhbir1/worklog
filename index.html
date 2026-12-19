@@ -87,7 +87,17 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .hdr-right{display:flex;align-items:center;gap:0;min-width:0;flex:0 1 auto;}
 .hdr-status > span:first-child{flex:1 1 0;min-width:0;overflow:hidden;}
 @media (max-width:340px){.hdr h1{font-size:15px;letter-spacing:.01em;}.hdr-sync{font-size:11px;gap:4px;letter-spacing:0;}}
-.hdr-status #hdr_syncnow{font-size:12px;font-weight:800;white-space:nowrap;flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
+.hdr-status #hdr_syncnow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap;flex:0 1 auto;min-width:0;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
+.hdr-status #hdr_syncnow_t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#3cba54;}
+.sdot.sync{animation:sdotpulse 1s ease-in-out infinite;}
+html[data-theme="dark"] .sdot,html[data-theme="dark"] .hdr-sweep i{filter:invert(1) hue-rotate(180deg);} /* keep true green/amber/red in Night */
+@keyframes sdotpulse{0%,100%{opacity:1}50%{opacity:.35}}
+.hdr-sweep{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;pointer-events:none;display:none;}
+.hdr-sweep.on{display:block;}
+.hdr-sweep i{position:absolute;top:0;left:0;width:34%;height:3px;background:linear-gradient(90deg,transparent,#f5a524,transparent);animation:hdrsweep 1.2s linear infinite;}
+@keyframes hdrsweep{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@media (prefers-reduced-motion:reduce){.sdot.sync{animation:none}.hdr-sweep i{animation:none;left:33%}}
 .hdr-status button{font-size:10px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:4px;padding:4px 7px;cursor:pointer;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex-shrink:0;}
 
 .tabs{display:flex;gap:8px;margin-bottom:18px;}
@@ -378,6 +388,18 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     arr = [...new Set(arr)];
     return arr.some(k=>!other.has(k)) ? arr.filter(k=>k!=='trash') : arr;
   }
+  // Single status line for the header: dot colour + text. When idle it shows the live "Synced MM:SS ago" timer.
+  const SD_GREEN = '#3cba54', SD_AMBER = '#f5a524', SD_RED = '#e53935', SD_GREY = '#9aa0a6';
+  function syncAgoText(){
+    const ts = localStorage.getItem('worklog:last_fb_sync');
+    if(!ts) return null;
+    const t = new Date(ts).getTime();
+    if(isNaN(t)) return null;
+    // Minutes:seconds since the last confirmed sync, capped at 59:59
+    const secs = Math.min(3599, Math.max(0, Math.floor((Date.now() - t) / 1000)));
+    const pad = n => String(n).padStart(2,'0');
+    return 'Synced ' + pad(Math.floor(secs / 60)) + ':' + pad(secs % 60) + ' ago';
+  }
   function syncNowInfo(){
     const showing = syncInFlight || Date.now() < syncShowUntil;
     if(showing){
@@ -388,21 +410,28 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       n = Math.max(1, Math.min(N, n));
       if(syncInFlight && N > 1) n = Math.min(n, N-1);   // never claim 100% until the upload really finished
       const cur = items[n-1] || '';
-      return { t:'⟳ Synced ('+n+'/'+N+')' + (cur && cur!=='entries' && cur!=='data' ? ' '+cur : ''), c:'#b87400' };
+      return { t:'Syncing ('+n+'/'+N+')' + (cur && cur!=='entries' && cur!=='data' ? ' '+cur : ''), c:'var(--ink)', d:SD_AMBER, sync:true };
     }
     const waiting = Math.max(1, syncVisible([...syncDirty]).length);
-    if(!isOnline()) return { t: hasPendingSync ? 'Offline · '+waiting+' waiting' : 'Offline', c:'#c62828' };
-    if(hasPendingSync) return { t:'Waiting to sync ('+waiting+')', c:'#b87400' };
-    // finished: show "All synced" for 1.5s, then clear the status (nothing left on screen when idle)
-    if(lastSyncedAt && Date.now()-lastSyncedAt < 1500) return { t:'\u2713 All synced', c:'#2e7d32' };
-    return { t:'', c:'#2e7d32' };
+    if(!isOnline()) return { t: hasPendingSync ? 'Offline \u00b7 '+waiting+' waiting' : 'Offline', c:'#c62828', d:SD_RED, sync:false };
+    if(hasPendingSync) return { t:'Waiting to sync ('+waiting+')', c:'var(--ink)', d:SD_AMBER, sync:false };
+    const ago = syncAgoText();
+    if(ago) return { t:ago, c:'var(--ink)', d:SD_GREEN, sync:false };
+    return { t:'Not synced yet', c:'var(--muted)', d:SD_GREY, sync:false };
   }
   let _syncTimer = null;
   function syncTickStart(){
     if(_syncTimer) return;
     _syncTimer = setInterval(()=>{ updateSyncNow(); if(!(syncInFlight || Date.now() < syncShowUntil || Date.now() - lastSyncedAt < 1600)){ clearInterval(_syncTimer); _syncTimer = null; } }, 100);
   }
-  function updateSyncNow(){ const el = document.getElementById('hdr_syncnow'); if(!el) return; const i = syncNowInfo(); if(el.textContent !== i.t) el.textContent = i.t; el.style.color = i.c;
+  function updateSyncNow(){
+    const el = document.getElementById('hdr_syncnow'); if(!el) return;
+    const i = syncNowInfo();
+    const tx = document.getElementById('hdr_syncnow_t'), dot = document.getElementById('hdr_syncdot'), sw = document.getElementById('hdr_sweep');
+    if(tx && tx.textContent !== i.t) tx.textContent = i.t;
+    el.style.color = i.c;
+    if(dot){ if(dot.style.background !== i.d) dot.style.background = i.d; dot.classList.toggle('sync', !!i.sync); }
+    if(sw) sw.classList.toggle('on', !!i.sync);
   }
   let _prevLastSyncMs = 0; // last confirmed sync BEFORE the current cloud pull stamped a new one
   // The baked-in/admin-global baseline in effect for the CURRENT session, captured once
@@ -931,8 +960,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-16 23:42';
-  const APP_VERSION = '10.7';
+  const BUILD_TIME_MST = '2026-12-19 11:37';
+  const APP_VERSION = '10.8';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -2728,15 +2757,12 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       <div class="hdr" id="app_hdr">
         <div class="hdr-top">
           <h1>Daily Work Log</h1>
-          <div class="hdr-sync">
-            <span id="conn_indicator" title="${connIndicatorState().title}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${connIndicatorState().bg};box-shadow:0 0 0 2px ${connIndicatorState().shadow};flex-shrink:0;" class="${connIndicatorState().cls}"></span>
-            <span id="hdr_sync_label">${esc(headerSyncLabel())}</span>
-          </div>
         </div>
         <div class="hdr-status">
           <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="who">👤 ${esc(currentUser.displayName)}</span></span>
-          <span class="hdr-right"><span id="hdr_syncnow" style="color:${syncNowInfo().c}" title="What is syncing to your account right now">${esc(syncNowInfo().t)}</span></span>
+          <span class="hdr-right"><span id="hdr_syncnow" style="color:${syncNowInfo().c}" title="Sync status"><i id="hdr_syncdot" class="sdot${syncNowInfo().sync?' sync':''}" style="background:${syncNowInfo().d}"></i><span id="hdr_syncnow_t">${esc(syncNowInfo().t)}</span></span></span>
         </div>
+        <div class="hdr-sweep${syncNowInfo().sync?' on':''}" id="hdr_sweep"><i></i></div>
       </div>
       <div class="tabs">
         <div class="tab ${view==='entry'?'active':''}" id="tab_entry">New Entry</div>
