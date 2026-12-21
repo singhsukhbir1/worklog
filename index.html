@@ -48,29 +48,32 @@ try {
   --panel:#ffffff;
   --muted:#7a766a;
   --page-bg:#ffffff;
+  --tint-rust:#fbeee8; --tint-moss:#eaf1ea; --tint-amber:#fdf6e9; --tint-blue:#eaf0fb; --tint-split:#fdf1de; --tint-note:#fdf6e3; --tint-warn:#fffbe6; --tint-off:#fde0de;
+  --bd-rust:#e3c4b5; --bd-moss:#c7d8c9; --bd-note:#e8d8a8; --bd-off:#e8a5a1;
+  --row-real:#a8d9dc; --row-real-bd:#8fc4c7; --row-final:#dca8d9; --row-final-bd:#c491c1;
+  --press-rust:#f3ddd0; --press-moss:#dbe9dc; --card-alt:#f4f2ea; --stripe:#ffffff; --active-bg:#f0ede4;
+  --danger:#c62828; --blue:#3a5fa8; --on-accent:#ffffff; --scrim:rgba(28,43,45,.55);
   font-family:'IBM Plex Sans',system-ui,sans-serif;
 }
-/* Two themes only: Day (default) and Night. Night = "smart invert": the whole page is inverted
-   to a near-black background, images/media are inverted back. --ink is pre-compensated for the
-   filter so text, borders and filled buttons come out as Floral White (#FFFAF0). */
+/* Two themes: Day (default) and Night. Night is a real dark palette (no page filter): every colour below
+   is chosen for contrast on a near-black page, and the phone's own controls (date picker, keyboard,
+   scrollbars) are told to render dark via color-scheme. */
 html[data-theme="dark"]{
-  /* Night palette = graphite greys. Values are pre-filter (greys invert to 255-x):
-     page #1f1f1f, cards #2b2b2b, inner boxes/inputs #353535, text Floral White. */
-  --page-bg:#e0e0e0 !important; /* custom Day background is ignored in Night */
-  --panel:#d4d4d4;
-  --paper:#cacaca;
-  --ink:#090400;
-  filter:invert(1) hue-rotate(180deg);
-  background:#e0e0e0; /* -> #1f1f1f after the filter, so the area below short pages matches */
+  color-scheme:dark;
+  --page-bg:#121214 !important; /* custom Day background is ignored in Night */
+  --ink:#f1eee4; --paper:#242428; --panel:#1b1b1f; --line:#3b3b41;
+  --rust:#ff9a78; --moss:#93cfa5; --amber:#f2b955; --muted:#b4b0a4;
+  --tint-rust:#3a2622; --tint-moss:#1f2f25; --tint-amber:#33290f; --tint-blue:#1d2740; --tint-split:#3a2e14; --tint-note:#352f17; --tint-warn:#3a3212; --tint-off:#3b1f1e;
+  --bd-rust:#5a3a31; --bd-moss:#34503f; --bd-note:#5a4d22; --bd-off:#6a3a38;
+  --row-real:#12383c; --row-real-bd:#1f5a60; --row-final:#3b2a3a; --row-final-bd:#5a3f58;
+  --press-rust:#4a302a; --press-moss:#2a4132; --card-alt:#202024; --stripe:#1f1f23; --active-bg:#2c2c32;
+  --danger:#ff8a80; --blue:#8fb2f0; --on-accent:#17171a; --scrim:rgba(0,0,0,.7);
+  background:#121214;
 }
-html[data-theme="dark"] .auth-wrap{ background:#f0f0f0 !important; } /* login backdrop: inverts to #0f0f0f (not Floral White) in Night */
-html[data-theme="dark"] .sel_cb{ outline:2px solid #090400; outline-offset:-1px; border-radius:4px; } /* visible outline for DEL Mode checkboxes */
-html[data-theme="dark"] img,
-html[data-theme="dark"] video,
-html[data-theme="dark"] canvas,
-html[data-theme="dark"] iframe{
-  filter:invert(1) hue-rotate(180deg);
-}
+html[data-theme="dark"] .auth-wrap{background:#0d0d0f !important;} /* login backdrop: near-black in Night */
+html[data-theme="dark"] .toast{background:#38383f;color:#f1eee4;border:1px solid #4d4d56;box-shadow:0 6px 20px rgba(0,0,0,.55);} /* Night toast: raised grey card, amber UNDO stays readable */
+html[data-theme="dark"] .sel_cb{ outline:2px solid #f1eee4; outline-offset:-1px; border-radius:4px; } /* visible outline for DEL Mode checkboxes */
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#8f8b80;}
 *{box-sizing:border-box;}
 body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color .2s,color .2s;}
 #app{max-width:880px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom));}
@@ -91,7 +94,6 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .hdr-status #hdr_syncnow_t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sdot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#3cba54;}
 .sdot.sync{animation:sdotpulse 1s ease-in-out infinite;}
-html[data-theme="dark"] .sdot,html[data-theme="dark"] .hdr-sweep i{filter:invert(1) hue-rotate(180deg);} /* keep true green/amber/red in Night */
 @keyframes sdotpulse{0%,100%{opacity:1}50%{opacity:.35}}
 .hdr-sweep{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;pointer-events:none;display:none;}
 .hdr-sweep.on{display:block;}
@@ -116,15 +118,29 @@ html[data-theme="dark"] .sdot,html[data-theme="dark"] .hdr-sweep i{filter:invert
 .field label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:4px;}
 .field input,.field select,.field textarea{width:100%;padding:12px 10px;border:1px solid var(--line);border-radius:3px;font-size:16px;background:var(--paper);color:var(--ink);font-family:inherit;min-height:44px;-webkit-appearance:none;appearance:none;}
 .field textarea{resize:vertical;min-height:60px;}
+.truckbtn{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 10px;border:1px solid var(--line);border-radius:3px;font-size:16px;background:var(--paper);color:var(--ink);font-family:inherit;min-height:44px;cursor:pointer;text-align:left;}
+.truckbtn .tv{font-weight:700;}
+.truckbtn .tph{color:var(--muted);}
+.truckbtn .tc{color:var(--muted);font-size:12px;}
+.truckbtn.open{outline:2px solid var(--moss);outline-offset:1px;}
+.truckbtn.bad{border-color:var(--rust);}
+.trucklist{margin:-4px 0 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+.trucklist[hidden]{display:none;}
+.trucklist .tl-h{position:sticky;top:0;background:var(--panel);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;border-bottom:1px solid var(--line);}
+.trucklist .tl-i{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:44px;padding:10px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);font-size:16px;font-family:inherit;text-align:left;cursor:pointer;}
+.trucklist .tl-i:last-child{border-bottom:0;}
+.trucklist .tl-i.sel{background:var(--active-bg);font-weight:700;}
+.trucklist .tl-i .ck{color:var(--moss);font-weight:700;}
+.trucklist .tl-empty{padding:12px 10px;color:var(--muted);font-size:14px;}
 .field input:focus,.field select:focus,.field textarea:focus{outline:2px solid var(--moss);outline-offset:1px;}
 
 .typepick{display:flex;gap:10px;margin-bottom:14px;}
 .typebtn{flex:1;padding:14px;border:2px solid var(--line);border-radius:4px;background:var(--paper);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.04em;cursor:pointer;color:var(--muted);}
-.typebtn.dh.active{border-color:var(--rust);color:var(--rust);background:#fbeee8;}
-.typebtn.tmw.active{border-color:var(--moss);color:var(--moss);background:#eaf1ea;}
+.typebtn.dh.active{border-color:var(--rust);color:var(--rust);background:var(--tint-rust);}
+.typebtn.tmw.active{border-color:var(--moss);color:var(--moss);background:var(--tint-moss);}
 
-.waitbox{border:1px dashed var(--amber);border-radius:4px;padding:14px;margin-top:10px;background:#fdf6e9;position:relative;}
-.waitbox .wnum{position:absolute;top:-10px;left:10px;background:var(--amber);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
+.waitbox{border:1px dashed var(--amber);border-radius:4px;padding:14px;margin-top:10px;background:var(--tint-amber);position:relative;}
+.waitbox .wnum{position:absolute;top:-10px;left:10px;background:var(--amber);color:var(--on-accent);font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
 .removewait{position:absolute;top:8px;right:8px;background:none;border:none;color:var(--rust);font-size:12px;cursor:pointer;text-decoration:underline;}
 
 .yn{display:flex;gap:10px;}
@@ -135,7 +151,7 @@ html[data-theme="dark"] .sdot,html[data-theme="dark"] .hdr-sweep i{filter:invert
 .btn{padding:13px 18px;border-radius:3px;border:none;font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.04em;cursor:pointer;min-height:44px;}
 .btn.primary{background:var(--ink);color:var(--paper);flex:1;}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);}
-.btn.add{background:var(--amber);color:#fff;}
+.btn.add{background:var(--amber);color:var(--on-accent);}
 
 .import-label{display:flex;align-items:center;justify-content:center;cursor:pointer;}
 
@@ -143,14 +159,14 @@ table{width:100%;border-collapse:collapse;font-size:13px;}
 th{text-align:left;padding:8px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:2px solid var(--ink);}
 td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;}
-.badge.dh{background:#fbeee8;color:var(--rust);}
-.badge.tmw{background:#eaf1ea;color:var(--moss);}
-.badge.restored{background:#eaf0fb;color:#3a5fa8;}
-.badge.split{background:#fdf1de;color:var(--amber);}
+.badge.dh{background:var(--tint-rust);color:var(--rust);}
+.badge.tmw{background:var(--tint-moss);color:var(--moss);}
+.badge.restored{background:var(--tint-blue);color:var(--blue);}
+.badge.split{background:var(--tint-split);color:var(--amber);}
 .empty{text-align:center;padding:40px 10px;color:var(--muted);font-size:14px;}
 .delbtn{
-  background:#fbeee8;
-  border:1px solid #e3c4b5;
+  background:var(--tint-rust);
+  border:1px solid var(--bd-rust);
   color:var(--rust);
   cursor:pointer;
   font-size:13px;
@@ -165,19 +181,19 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
-.delbtn:active{ background:#f3ddd0; }
+.delbtn:active{ background:var(--press-rust); }
 .editbtn{
-  background:#eaf1ea;
-  border:1px solid #c7d8c9;
+  background:var(--tint-moss);
+  border:1px solid var(--bd-moss);
   color:var(--moss);
 }
-.editbtn:active{ background:#dbe9dc; }
+.editbtn:active{ background:var(--press-moss); }
 
 .statusbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
 .statcard{flex:1;min-width:100px;background:var(--panel);border:2px solid var(--line);border-radius:4px;padding:12px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;user-select:none;}
 .statcard *{pointer-events:none;}
 .statcard:hover{border-color:var(--ink);}
-.statcard.active-filter{border-color:var(--ink);background:#f0ede4;}
+.statcard.active-filter{border-color:var(--ink);background:var(--active-bg);}
 .stat-num{font-size:22px;font-weight:800;color:var(--ink);}
 .stat-num.stat-warn{color:var(--rust);}
 .stat-lab{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:2px;}
@@ -188,8 +204,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 .undobtn{background:none;border:none;color:var(--amber);font-weight:700;font-size:13px;cursor:pointer;text-transform:uppercase;letter-spacing:.03em;padding:2px 4px;}
 
 .confirm-overlay{position:fixed;inset:0;background:rgba(28,43,45,0);z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px;transition:background-color .2s;pointer-events:none;}
-.confirm-overlay.show{background:rgba(28,43,45,.55);pointer-events:auto;}
-html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);} /* pre-filter: inverts to a dark backdrop in Night mode */
+.confirm-overlay.show{background:var(--scrim);pointer-events:auto;}
 .confirm-box{background:var(--panel);border-radius:8px;padding:22px;max-width:340px;width:100%;max-height:88vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.3);transform:translateY(10px);opacity:0;transition:transform .2s,opacity .2s;}
 .confirm-overlay.show .confirm-box{transform:translateY(0);opacity:1;}
 .confirm-msg{font-size:15px;color:var(--ink);margin-bottom:18px;line-height:1.4;}
@@ -207,8 +222,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
 .logrow-meta{margin-top:5px;font-size:12px;color:var(--muted);font-weight:600;}
 .logrow-actions{display:flex;gap:6px;flex-shrink:0;}
 .logrow-actions .delbtn{padding:7px 12px;font-size:11px;flex:none;}
-.logrow.paid-real{background:#A8D9DC;border-radius:6px;padding-left:12px;padding-right:12px;margin:0 -12px 0;border-bottom-color:#8fc4c7;}
-.logrow.paid-final{background:#DCA8D9;border-radius:6px;padding-left:12px;padding-right:12px;margin:0 -12px 0;border-bottom-color:#c491c1;}
+.logrow.paid-real{background:var(--row-real);border-radius:6px;padding-left:12px;padding-right:12px;margin:0 -12px 0;border-bottom-color:var(--row-real-bd);}
+.logrow.paid-final{background:var(--row-final);border-radius:6px;padding-left:12px;padding-right:12px;margin:0 -12px 0;border-bottom-color:var(--row-final-bd);}
 .autodel{font-size:11px;color:var(--rust);font-weight:600;}
 @keyframes conn-pulse{ 0%,100%{opacity:1;} 50%{opacity:.5;} }
 .conn-online{ animation:conn-pulse 2s ease-in-out infinite; }
@@ -218,8 +233,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
 .logtruck{color:var(--muted);}
 
 .claimrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin:8px 0;background:var(--paper);border-left:3px solid var(--amber);border-radius:0 6px 6px 0;font-size:13px;transition:background-color .2s;}
-.claimrow.paid-real{background:#A8D9DC;border-left-color:#8fc4c7;}
-.claimrow.paid-final{background:#DCA8D9;border-left-color:#c491c1;}
+.claimrow.paid-real{background:var(--row-real);border-left-color:var(--row-real-bd);}
+.claimrow.paid-final{background:var(--row-final);border-left-color:var(--row-final-bd);}
 .claimrow-info{min-width:0;}
 .claimrow-top{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;}
 .claimrow .claimtime{font-weight:800;color:var(--amber);font-size:15px;}
@@ -235,17 +250,17 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
 .paycell .pcell span{font-size:9px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:800;}
 .paycell select{padding:5px 6px;border:1px solid var(--line);border-radius:4px;font-size:12px;font-weight:700;background:var(--panel);color:var(--ink);cursor:pointer;min-width:52px;}
 .comment-btn{width:100%;background:var(--paper);border:1px dashed var(--line);color:var(--muted);font-weight:600;text-align:left;justify-content:flex-start;padding:9px 12px;}
-.comment-btn.has-comment{background:#fdf6e3;border:1px solid #e8d8a8;color:var(--ink);}
+.comment-btn.has-comment{background:var(--tint-note);border:1px solid var(--bd-note);color:var(--ink);}
 
 .paystatus{display:flex;gap:10px;margin:0 0 4px;}
 
-.ratehint{font-size:11px;color:var(--moss);margin:-6px 0 12px;padding:4px 8px;background:#eaf1ea;border-left:2px solid var(--moss);border-radius:0 3px 3px 0;}
-.num-flag{font-size:11px;color:var(--rust);margin:-6px 0 12px;padding:4px 8px;background:#fbeee8;border-left:2px solid var(--rust);border-radius:0 3px 3px 0;font-weight:600;}
-.ref-flag{font-size:11px;color:var(--rust);margin:-6px 0 12px;padding:4px 8px;background:#fbeee8;border-left:2px solid var(--rust);border-radius:0 3px 3px 0;font-weight:600;}
+.ratehint{font-size:11px;color:var(--moss);margin:-6px 0 12px;padding:4px 8px;background:var(--tint-moss);border-left:2px solid var(--moss);border-radius:0 3px 3px 0;}
+.num-flag{font-size:11px;color:var(--rust);margin:-6px 0 12px;padding:4px 8px;background:var(--tint-rust);border-left:2px solid var(--rust);border-radius:0 3px 3px 0;font-weight:600;}
+.ref-flag{font-size:11px;color:var(--rust);margin:-6px 0 12px;padding:4px 8px;background:var(--tint-rust);border-left:2px solid var(--rust);border-radius:0 3px 3px 0;font-weight:600;}
 .claimed-auto{padding:12px 10px;background:var(--paper);border:1px solid var(--line);border-radius:3px;font-size:18px;font-weight:700;color:var(--ink);min-height:44px;}
 
 .fuel-pin-row{position:relative;}
-.pin-remove{position:absolute;right:4px;bottom:4px;width:38px;height:38px;background:#fbeee8;border:1px solid #e3c4b5;border-radius:6px;color:var(--rust);font-size:20px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
+.pin-remove{position:absolute;right:4px;bottom:4px;width:38px;height:38px;background:var(--tint-rust);border:1px solid var(--bd-rust);border-radius:6px;color:var(--rust);font-size:20px;cursor:pointer;line-height:1;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent;}
 .fuel-pin-label{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:36px;}
 
 .trash-info{font-size:12px;color:var(--muted);text-align:center;margin-bottom:12px;padding:8px;background:var(--paper);border-radius:4px;border:1px solid var(--line);}
@@ -276,6 +291,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
 (function(){
   const app = document.getElementById('app');
   const THEMES = [['light','Day'],['dark','Night']];
+  try{ const _tc=document.querySelector('meta[name="theme-color"]'); if(_tc && document.documentElement.getAttribute('data-theme')==='dark') _tc.setAttribute('content','#121214'); }catch(e){} // status bar matches Night page on every launch
   // Custom page background (Day mode only). Stored as #rrggbb in worklog:bg; changes ONLY the page
   // background colour - cards, text and buttons stay exactly as in Day mode.
   function normalizeHex(v){
@@ -295,7 +311,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     if(!THEMES.some(t=>t[0]===name)) name = 'light';
     document.documentElement.setAttribute('data-theme', name);
     try{ localStorage.setItem('worklog:theme', name); }catch(e){}
-    try{ const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', name==='light' ? '#1c2b2d' : '#000000'); }catch(e){}
+    try{ const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', name==='light' ? '#1c2b2d' : '#121214'); }catch(e){}
     render();
   }
 
@@ -413,7 +429,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       return { t:'Syncing ('+n+'/'+N+')' + (cur && cur!=='entries' && cur!=='data' ? ' '+cur : ''), c:'var(--ink)', d:SD_AMBER, sync:true };
     }
     const waiting = Math.max(1, syncVisible([...syncDirty]).length);
-    if(!isOnline()) return { t: hasPendingSync ? 'Offline \u00b7 '+waiting+' waiting' : 'Offline', c:'#c62828', d:SD_RED, sync:false };
+    if(!isOnline()) return { t: hasPendingSync ? 'Offline \u00b7 '+waiting+' waiting' : 'Offline', c:'var(--danger)', d:SD_RED, sync:false };
     if(hasPendingSync) return { t:'Waiting to sync ('+waiting+')', c:'var(--ink)', d:SD_AMBER, sync:false };
     const ago = syncAgoText();
     if(ago) return { t:ago, c:'var(--ink)', d:SD_GREEN, sync:false };
@@ -890,7 +906,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           <button id="auth_tab_reg" style="flex:1;padding:10px;border:none;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${isReg?'var(--ink)':'var(--paper)'};color:${isReg?'var(--paper)':'var(--muted)'};">Register</button>
         </div>
 
-        ${authError ? `<div style="background:#fbeee8;border:1px solid #e3c4b5;border-radius:4px;padding:10px 12px;font-size:13px;color:var(--rust);font-weight:600;margin-bottom:14px;">${esc(authError)}</div>` : ''}
+        ${authError ? `<div style="background:var(--tint-rust);border:1px solid var(--bd-rust);border-radius:4px;padding:10px 12px;font-size:13px;color:var(--rust);font-weight:600;margin-bottom:14px;">${esc(authError)}</div>` : ''}
 
         ${isReg ? `
           <div class="field" style="margin-bottom:12px;"><label>User ID <span style="color:var(--muted);font-weight:400;">(letters, numbers, _ -)</span></label><input type="text" id="auth_userid" placeholder="e.g. john_doe" autocomplete="off" autocapitalize="none" spellcheck="false" style="text-transform:lowercase;"></div>
@@ -904,7 +920,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted);line-height:1.5;">Forgot your PIN? Contact your admin to reset it.</div>
         `}
 
-        ${!firebaseReady ? `<div style="text-align:center;font-size:12px;color:var(--rust);background:#fbeee8;border:1px solid #e3c4b5;border-radius:4px;padding:8px 12px;margin-top:14px;">⚠ Offline — data will sync when connected</div>` : ''}
+        ${!firebaseReady ? `<div style="text-align:center;font-size:12px;color:var(--rust);background:var(--tint-rust);border:1px solid var(--bd-rust);border-radius:4px;padding:8px 12px;margin-top:14px;">⚠ Offline — data will sync when connected</div>` : ''}
       </div>
     </div>`;
   }
@@ -960,8 +976,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-19 11:37';
-  const APP_VERSION = '10.8';
+  const BUILD_TIME_MST = '2026-12-21 02:34';
+  const APP_VERSION = '10.10';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -1663,6 +1679,27 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     render();
   }
 
+  function truckOptions(){
+    const seen = new Set();
+    const all = [];
+    (fuelPins||[]).forEach(f=>{ const t = String(f.truck||'').trim(); if(t && !seen.has(t)){ seen.add(t); all.push(t); } });
+    all.sort((a,b)=> a.localeCompare(b, undefined, {numeric:true}));
+    const last = lastTruckForDate(form.date);
+    return { all, last: (last && seen.has(last)) ? last : '', current: (form.truck && !seen.has(form.truck)) ? form.truck : '' };
+  }
+  function truckListHtml(){
+    const o = truckOptions();
+    const item = t=> `<button type="button" class="tl-i${t===form.truck?' sel':''}" role="option" aria-selected="${t===form.truck}" data-truck="${esc(t)}"><span>${esc(t)}</span>${t===form.truck?'<span class="ck">✓</span>':''}</button>`;
+    let h = `<div class="trucklist" id="truck_list" role="listbox" hidden>`;
+    if(!o.all.length && !o.current){
+      h += `<div class="tl-empty">Add trucks in Fuel Pins first</div>`;
+    } else {
+      if(o.current) h += `<div class="tl-h">Current entry</div>` + item(o.current);
+      if(o.last) h += `<div class="tl-h">Last used</div>` + item(o.last);
+      if(o.all.length) h += `<div class="tl-h">All trucks (${o.all.length})</div>` + o.all.map(item).join('');
+    }
+    return h + `</div>`;
+  }
   function field(label, html){
     return `<div class="field"><label>${label}</label>${html}</div>`;
   }
@@ -1674,8 +1711,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       : `<div class="card"><h2>${editingId ? 'Edit Entry' : 'New Entry'}</h2>`;
     html += `<div class="row">`;
     html += field('Date', `<input type="date" id="f_date" value="${esc(form.date)}">`);
-    html += field('Truck Number', `<input type="text" id="f_truck" placeholder="e.g. 4521" value="${esc(form.truck)}">`);
+    html += field('Truck Number', `<button type="button" class="truckbtn" id="f_truck" aria-haspopup="listbox" aria-expanded="false">${form.truck ? `<span class="tv">${esc(form.truck)}</span><span style="color:var(--moss);font-weight:700">✓</span>` : `<span class="tph">${truckOptions().all.length ? 'Select truck' : 'Add trucks in Fuel Pins first'}</span><span class="tc">▾</span>`}</button>`);
     html += `</div>`;
+    html += truckListHtml();
 
     if(!inline){
       html += `<div class="typepick">
@@ -1805,7 +1843,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
                   ? `<div style="font-size:11px;color:var(--moss);font-weight:600;">⏱ ${load.waitings.length} waiting${load.waitings.length>1?'s':''}</div>`
                   : `<div style="font-size:11px;color:var(--muted);">No waiting</div>`)}
           </div>
-          <button data-remove-pending="${i}" style="background:#fbeee8;border:1px solid #e3c4b5;border-radius:6px;color:var(--rust);font-size:18px;cursor:pointer;width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-tap-highlight-color:transparent;">&times;</button>
+          <button data-remove-pending="${i}" style="background:var(--tint-rust);border:1px solid var(--bd-rust);border-radius:6px;color:var(--rust);font-size:18px;cursor:pointer;width:38px;height:38px;display:flex;align-items:center;justify-content:center;flex-shrink:0;-webkit-tap-highlight-color:transparent;">&times;</button>
         </div>`;
       });
       html += `<button class="btn primary" id="save_all_loads" style="width:100%;margin-top:6px;padding:14px;font-size:14px;font-weight:800;letter-spacing:.03em;">
@@ -1919,7 +1957,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         const claimed = e.dh.claimed || calcClaimedValue(e.dh.start, e.dh.end);
         {
           const rp=(e.dh.realPay||'No')==='Yes', fp=(e.dh.finalPaid||'No')==='Yes';
-          const bg=fp?'#dca8d9':rp?'#a8d9dc':'';
+          const bg=fp?'var(--row-final)':rp?'var(--row-real)':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
             <td style="padding:8px 14px;color:var(--muted);font-weight:600;white-space:nowrap;">Ref: ${esc(e.dh.ref||'—')}</td>
             <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(claimed)||'—')} - ${esc(e.dh.reason||'Deadhead')}</td>
@@ -1937,7 +1975,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             return;
           }
           const rp=(d.realPay||'No')==='Yes', fp=(d.finalPaid||'No')==='Yes';
-          const bg=fp?'#dca8d9':rp?'#a8d9dc':'';
+          const bg=fp?'var(--row-final)':rp?'var(--row-real)':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
             <td style="padding:8px 14px;color:var(--muted);font-weight:600;white-space:nowrap;">Ref: ${esc(d.ref||'—')}</td>
             <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(d.claimed)||'—')} - ${esc(d.reason||'Deadhead')}</td>
@@ -1958,7 +1996,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           return;
         }
         const rp=(e.realPay||'No')==='Yes', fp=(e.finalPaid||'No')==='Yes';
-        const bg=fp?'#dca8d9':rp?'#a8d9dc':'';
+        const bg=fp?'var(--row-final)':rp?'var(--row-real)':'';
         html += `<tr style="border-bottom:${(e.tmw.waitings||[]).length?'none':'1px solid var(--line)'};${bg?'background:'+bg+';':''}">
           <td style="padding:8px 14px;color:var(--moss);font-weight:700;white-space:nowrap;">Tmw: ${esc(e.tmw.number)}</td>
           <td style="padding:8px 14px;color:var(--ink);font-weight:600;width:100%;">${esc((e.tmw.site||'').toUpperCase())} ${e.tmw.split===true ? '<span class="badge split" style="margin-left:4px;">Split</span>' : ''}</td>
@@ -1971,7 +2009,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         </tr>`;
         (e.tmw.waitings||[]).forEach((w,wi)=>{
           const wrp=(w.realPay||'No')==='Yes', wfp=(w.finalPaid||'No')==='Yes';
-          const wBg=wfp?'#dca8d9':wrp?'#a8d9dc':'';
+          const wBg=wfp?'var(--row-final)':wrp?'var(--row-real)':'';
           const isLast=wi===(e.tmw.waitings||[]).length-1;
           html += `<tr style="border-bottom:1px solid var(--line);${wBg?'background:'+wBg+';':''}">
             <td style="padding:6px 14px 6px 28px;color:var(--muted);font-style:italic;white-space:nowrap;font-size:12px;"><span style="margin-right:4px;">└</span>Ref: ${esc(w.ref||'—')}</td>
@@ -2002,7 +2040,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     }
 
     let html = `<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 14px;">
-      <button id="sel_toggle" class="delbtn" aria-pressed="${selectMode}" style="padding:8px 10px;font-size:11px;white-space:nowrap;text-transform:uppercase;letter-spacing:.03em;flex:none;${selectMode?'background:var(--rust);color:#fff;border-color:var(--rust);':''}">Del Mode</button>
+      <button id="sel_toggle" class="delbtn" aria-pressed="${selectMode}" style="padding:8px 10px;font-size:11px;white-space:nowrap;text-transform:uppercase;letter-spacing:.03em;flex:none;${selectMode?'background:var(--rust);color:var(--on-accent);border-color:var(--rust);':''}">Del Mode</button>
       <label style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap;">🔍</label>
       <input id="search_query" type="text" inputmode="numeric" placeholder="DH Ref / TMW" value="${esc(searchQuery)}" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:3px;font-size:14px;background:var(--paper);color:var(--ink);font-family:inherit;min-height:38px;">
       ${searchQuery ? `<button id="search_clear" style="padding:8px 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;min-height:38px;">Clear</button>` : ''}
@@ -2316,7 +2354,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         const claimed = e.dh.claimed || calcClaimedValue(e.dh.start, e.dh.end);
         if(!(payFilter!=='all' && !searchQuery.trim() && (!claimed || dhHideClaim(e.dh)))){
           const rp = e.dh.realPay||'No', fp = e.dh.finalPaid||'No';
-          const bg = fp==='Yes'?'#dca8d9':rp==='Yes'?'#a8d9dc':'';
+          const bg = fp==='Yes'?'var(--row-final)':rp==='Yes'?'var(--row-real)':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
             <td style="padding:8px 14px;color:var(--muted);font-weight:600;white-space:nowrap;">Ref: ${esc(e.dh.ref||'—')}</td>
             <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(claimed)||'—')} - ${esc(e.dh.reason||'Deadhead')}</td>
@@ -2328,7 +2366,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         (e.dh.demurrages||[]).forEach((d,di)=>{
           if(dhHideClaim(d)) return;
           const rp = d.realPay||'No', fp = d.finalPaid||'No';
-          const bg = fp==='Yes'?'#dca8d9':rp==='Yes'?'#a8d9dc':'';
+          const bg = fp==='Yes'?'var(--row-final)':rp==='Yes'?'var(--row-real)':'';
           html += `<tr style="border-bottom:1px solid var(--line);${bg?'background:'+bg+';':''}">
             <td style="padding:8px 14px;color:var(--muted);font-weight:600;white-space:nowrap;">Ref: ${esc(d.ref||'—')}</td>
             <td style="padding:8px 14px;color:var(--ink);width:100%;">${esc(claimedDisplay(d.claimed)||'—')} - ${esc(d.reason||'Deadhead')}</td>
@@ -2342,7 +2380,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       // ── TMW loads + waitings ──────────────────────────────────────────────
       tmwEntries.forEach(e=>{
         const rp = e.realPay||'No', fp = e.finalPaid||'No';
-        const bg = fp==='Yes'?'#dca8d9':rp==='Yes'?'#a8d9dc':'';
+        const bg = fp==='Yes'?'var(--row-final)':rp==='Yes'?'var(--row-real)':'';
         const tmwRate = findRate(e.tmw.site);
         const isSplitList = e.tmw.split === true;
         html += `<tr style="border-bottom:${(e.tmw.waitings||[]).length?'none':'1px solid var(--line)'};${bg?'background:'+bg+';':''}">
@@ -2357,11 +2395,11 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         </tr>`;
         (e.tmw.waitings||[]).forEach((w,wi)=>{
           const wrp = w.realPay||'No', wfp = w.finalPaid||'No';
-          const wBg = wfp==='Yes'?'#dca8d9':wrp==='Yes'?'#a8d9dc':'';
+          const wBg = wfp==='Yes'?'var(--row-final)':wrp==='Yes'?'var(--row-real)':'';
           const isLast = wi === (e.tmw.waitings||[]).length - 1;
           html += `<tr style="border-bottom:${isLast?'1px solid var(--line)':'1px solid var(--line)'};${wBg?'background:'+wBg+';':''}">
             <td style="padding:6px 14px 6px 28px;color:var(--muted);font-style:italic;white-space:nowrap;font-size:12px;">
-              <span style="color:var(--line);margin-right:4px;">└</span>Ref: ${esc(w.ref||'—')}
+              <span style="color:var(--muted);margin-right:4px;">└</span>Ref: ${esc(w.ref||'—')}
             </td>
             <td style="padding:6px 14px;color:var(--muted);font-style:italic;font-size:12px;width:100%;">${esc(claimedDisplay(w.claimed)||'—')} - ${esc(w.kind||'Waiting')}</td>
             ${payCell(wrp, wfp,
@@ -2514,7 +2552,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       ? `${lw.sched.tab==='last'?'Last':'This'} week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}${lw.week.extraCount?` (${lw.week.extraCount} extra)`:''}`
       : `Week &middot; ${lw.week.workedCount} day${lw.week.workedCount===1?'':'s'}`;
     const dayBody = (!lw || (lw.sched && !lw.week.days.some(d=>!d.off))) ? '' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
-        ${lw.week.days.filter(d=>!(lw.sched && d.off)).map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}${d.extra ? ' <span style="color:#c62828;font-weight:800;font-size:10px;">Extra</span>' : ''}</span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? (d.when==='future' ? 'upcoming' : d.when==='today' ? 'today' : 'no log') : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
+        ${lw.week.days.filter(d=>!(lw.sched && d.off)).map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}${d.extra ? ' <span style="color:var(--danger);font-weight:800;font-size:10px;">Extra</span>' : ''}</span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? (d.when==='future' ? 'upcoming' : d.when==='today' ? 'today' : 'no log') : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
       </div>`;
     const lwHtml = lw ? `<div style="background:linear-gradient(135deg,rgba(70,98,79,.16),rgba(181,80,47,.14)),var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
@@ -2823,7 +2861,23 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
         if(!editingId) form.truck = lastTruckForDate(form.date);
         render();
       };
-      if(fTruck) fTruck.oninput = e=> form.truck = e.target.value;
+      if(fTruck){
+        const tl = $('#truck_list');
+        const setOpen = on=>{
+          if(!tl) return;
+          tl.hidden = !on;
+          fTruck.classList.toggle('open', on);
+          fTruck.setAttribute('aria-expanded', on ? 'true' : 'false');
+          if(on) tl.scrollTop = 0;
+        };
+        fTruck.onclick = ()=> setOpen(tl && tl.hidden);
+        if(tl) tl.onclick = e=>{
+          const b = e.target.closest('[data-truck]');
+          if(!b) return;
+          form.truck = b.getAttribute('data-truck');
+          render();
+        };
+      }
 
       const pickDh = $('#pick_dh'), pickTmw = $('#pick_tmw');
       if(pickDh) pickDh.onclick = ()=> setType('DH');
@@ -3582,9 +3636,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     if(!hasAccess('fuelPins')) return renderAccessDenied('Fuel Pins');
     let adminBanner = '';
     if(isAdmin()){
-      adminBanner = `<div class="card" style="background:#eaf1ea;border:1px solid var(--moss);margin-bottom:14px;"><div style="font-size:12px;font-weight:700;color:var(--moss);">👑 Admin mode</div><div style="font-size:12px;color:var(--ink);margin-top:4px;">Changes you make here are published for every user.</div></div>`;
+      adminBanner = `<div class="card" style="background:var(--tint-moss);border:1px solid var(--moss);margin-bottom:14px;"><div style="font-size:12px;font-weight:700;color:var(--moss);">👑 Admin mode</div><div style="font-size:12px;color:var(--ink);margin-top:4px;">Changes you make here are published for every user.</div></div>`;
     } else {
-      adminBanner = `<div class="card" style="background:#f4f2ea;border:1px solid var(--line);margin-bottom:14px;"><div style="font-size:12px;color:var(--muted);">Fuel pins shown here include the shared list kept up to date by the admin account. Anything you add or edit below is saved to your account only.</div></div>`;
+      adminBanner = `<div class="card" style="background:var(--card-alt);border:1px solid var(--line);margin-bottom:14px;"><div style="font-size:12px;color:var(--muted);">Fuel pins shown here include the shared list kept up to date by the admin account. Anything you add or edit below is saved to your account only.</div></div>`;
     }
     // Find last used truck from entries
     const lastTruck = (()=>{
@@ -3664,7 +3718,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
             ${sorted.map((f,ri)=>{
               const isEditing = editingFuelId === f.id;
               if(isEditing){
-                return `<tr style="background:#fffbe6;border-bottom:1px solid var(--line);">
+                return `<tr style="background:var(--tint-warn);border-bottom:1px solid var(--line);">
                   <td colspan="${maxPins+3}" style="padding:14px 12px;">
                     <div style="font-weight:800;font-size:13px;color:var(--ink);margin-bottom:10px;">Edit Fuel Pins &mdash; Truck ${esc(fuelForm.truck)}</div>
                     ${fuelForm.pins.map((pin,i)=>`<div class="row single fuel-pin-row" style="margin-bottom:8px;">
@@ -3684,7 +3738,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
               }
               const pins = f.pins.filter(Boolean);
               const isEven = ri%2===0;
-              const rowBg = isEven ? 'var(--paper)' : '#ffffff';
+              const rowBg = isEven ? 'var(--paper)' : 'var(--stripe)';
               return `<tr style="background:${rowBg};border-bottom:1px solid var(--line);">
                 <td style="padding:10px 12px;color:var(--muted);font-size:11px;font-weight:600;border-right:1px solid var(--line);text-align:center;">${ri+1}</td>
                 <td style="padding:10px 12px;font-weight:700;color:var(--ink);border-right:1px solid var(--line);letter-spacing:.02em;">${esc(f.truck)}</td>
@@ -3759,9 +3813,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     if(!hasAccess('rates')) return renderAccessDenied('Trip Rates');
     let html = '';
     if(isAdmin()){
-      html += `<div class="card" style="background:#eaf1ea;border:1px solid var(--moss);"><div style="font-size:12px;font-weight:700;color:var(--moss);">👑 Admin mode</div><div style="font-size:12px;color:var(--ink);margin-top:4px;">Changes you make here are published for every user.</div></div>`;
+      html += `<div class="card" style="background:var(--tint-moss);border:1px solid var(--moss);"><div style="font-size:12px;font-weight:700;color:var(--moss);">👑 Admin mode</div><div style="font-size:12px;color:var(--ink);margin-top:4px;">Changes you make here are published for every user.</div></div>`;
     } else {
-      html += `<div class="card" style="background:#f4f2ea;border:1px solid var(--line);"><div style="font-size:12px;color:var(--muted);">Rates shown here include the shared list kept up to date by the admin account. Anything you add or edit below is saved to your account only.</div></div>`;
+      html += `<div class="card" style="background:var(--card-alt);border:1px solid var(--line);"><div style="font-size:12px;color:var(--muted);">Rates shown here include the shared list kept up to date by the admin account. Anything you add or edit below is saved to your account only.</div></div>`;
     }
     html += `<div class="card"><h2>Add Site Rate</h2>`;
     html += `<div class="row">`;
@@ -3862,9 +3916,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       const ds = dayStr(gridStart+i), info = scheduleDayInfo(s.type, s.start, ds);
       const dnum = +ds.slice(8,10), mon = +ds.slice(5,7);
       const lbl = (dnum===1 || i===0) ? MONTHS_SHORT[mon-1]+' '+dnum : String(dnum);
-      const bg = !info ? 'transparent' : info.on ? '#eaf1ea' : '#fde0de';
-      const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : '#c62828';
-      h += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid #e8a5a1' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
+      const bg = !info ? 'transparent' : info.on ? 'var(--tint-moss)' : 'var(--tint-off)';
+      const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : 'var(--danger)';
+      h += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid var(--bd-off)' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
         <div style="font-size:10px;">${lbl}</div>
         <div style="font-size:11px;font-weight:800;">${info ? (info.on?'ON':'OFF') : '–'}</div>
       </div>`;
@@ -3897,9 +3951,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       const inRange = ds>=minDate && ds<=maxDate;
       const info = inRange ? scheduleDayInfo(s.type, s.start, ds) : null;
       if(info){ if(info.on) onN++; else offN++; }
-      const bg = !info ? 'transparent' : info.on ? '#eaf1ea' : '#fde0de';
-      const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : '#c62828';
-      cells += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid #e8a5a1' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
+      const bg = !info ? 'transparent' : info.on ? 'var(--tint-moss)' : 'var(--tint-off)';
+      const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : 'var(--danger)';
+      cells += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid var(--bd-off)' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
         <div style="font-size:11px;${ds===today?'font-weight:800;':''}">${d}</div>
         <div style="font-size:10px;font-weight:800;">${info ? (info.on?'ON':'OFF') : '&ndash;'}</div></div>`;
     }
@@ -3926,7 +3980,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     if(!s) return '';
     const info = scheduleDayInfo(s.type, s.start, todayMST());
     if(!info) return '';
-    const st = info.on ? 'background:#eaf1ea;color:var(--moss);' : 'background:#fde0de;color:#c62828;';
+    const st = info.on ? 'background:var(--tint-moss);color:var(--moss);' : 'background:var(--tint-off);color:var(--danger);';
     return `<span style="${st}display:inline-block;padding:3px 9px;border-radius:10px;font-size:11px;font-weight:800;white-space:nowrap;">${info.on?'ON':'OFF'} &middot; Day ${info.n}/${info.of}</span>`;
   }
   // ---- Schedule-based pay weeks ----
@@ -4017,7 +4071,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
           <div>
             <div style="font-size:14px;font-weight:800;color:var(--ink);">${esc(t.label)} ${s.active?'<span class="badge tmw" style="margin-left:4px;">Active</span>':''}</div>
             <div style="font-size:12px;color:var(--muted);margin-top:2px;">Repeats every ${schedCycleLen(t)} days</div>
-            <div style="font-size:12px;font-weight:700;color:${info && !info.on ? '#c62828' : 'var(--moss)'};margin-top:4px;">${status}</div>
+            <div style="font-size:12px;font-weight:700;color:${info && !info.on ? 'var(--danger)' : 'var(--moss)'};margin-top:4px;">${status}</div>
           </div>
           <div style="display:flex;gap:6px;">
             ${s.active ? '' : `<button class="delbtn editbtn" style="padding:6px 10px;font-size:11px;" data-sch-active="${esc(s.id)}">Set Active</button>`}
@@ -4036,7 +4090,7 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
       const isAlt = d.choice === 'alt';
       const choice = SCHEDULE_CHOICES.find(c=>c.id===d.choice);
       const back = `<button class="btn ghost" id="sch_back">Back</button>`;
-      h += `<div style="padding:14px;border:1px dashed var(--amber);border-radius:4px;background:#fdf6e9;">`;
+      h += `<div style="padding:14px;border:1px dashed var(--amber);border-radius:4px;background:var(--tint-amber);">`;
       if(d.step === 'type'){
         h += `<div style="font-weight:800;font-size:13px;margin-bottom:10px;">1. Choose your schedule</div>
           <div style="display:flex;flex-direction:column;gap:8px;">` +
@@ -4789,7 +4843,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   }
 
   function validateTMWForm(){
-    if(!form.date || !form.truck){ toast('Enter date and truck number'); return false; }
+    if(!form.date){ toast('Enter date'); return false; }
+    if(!form.truck){ toast('Select a truck from the list'); const b=document.getElementById('f_truck'); if(b) b.classList.add('bad'); return false; }
     if(form.type !== 'TMW'){ return false; }
     if(!form.tmw.number || !form.tmw.site){ toast('Fill TMW number and site'); return false; }
     if(!/^\d{7}$/.test(form.tmw.number.trim())){ toast('TMW number must be exactly 7 digits — please check it'); return false; }
@@ -4800,7 +4855,8 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
   }
 
   function validateDHForm(){
-    if(!form.date || !form.truck){ toast('Enter date and truck number'); return false; }
+    if(!form.date){ toast('Enter date'); return false; }
+    if(!form.truck){ toast('Select a truck from the list'); const b=document.getElementById('f_truck'); if(b) b.classList.add('bad'); return false; }
     if(!form.dh.number){ toast('Enter Deadhead number'); return false; }
     if(!/^\d{7}$/.test(form.dh.number.trim())){ toast('DH number must be exactly 7 digits'); return false; }
     if(form.dh.ref && !/^\d{6}$/.test(form.dh.ref.trim())){ toast('Reference number must be exactly 6 digits'); return false; }
@@ -5040,9 +5096,9 @@ html[data-theme="dark"] .confirm-overlay.show{background:rgba(230,230,230,.75);}
     document.getElementById('app').innerHTML = `
       <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:20px;padding:40px;text-align:center;">
         <div style="font-size:28px;">🔌</div>
-        <div style="font-size:16px;color:#666;font-weight:600;">Connecting to server…</div>
-        <div style="font-size:12px;color:#aaa;">This usually takes a moment</div>
-        <button id="btn_skip_connect" style="margin-top:10px;padding:12px 24px;background:#1c2b2d;color:#f6f4ee;border:none;border-radius:6px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;">
+        <div style="font-size:16px;color:var(--muted);font-weight:600;">Connecting to server…</div>
+        <div style="font-size:12px;color:var(--muted);opacity:.8;">This usually takes a moment</div>
+        <button id="btn_skip_connect" style="margin-top:10px;padding:12px 24px;background:var(--ink);color:var(--paper);border:none;border-radius:6px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;">
           Continue Without Sync
         </button>
       </div>`;
