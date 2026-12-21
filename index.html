@@ -123,9 +123,7 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .truckbtn .tph{color:var(--muted);}
 .truckbtn .tc{color:var(--muted);font-size:12px;}
 .truckbtn.open{outline:2px solid var(--moss);outline-offset:1px;}
-.field input.bad{border-color:var(--rust);}
-.tnote{font-size:12px;color:var(--rust);margin-top:4px;}
-.tnote[hidden]{display:none;}
+.truckbtn.bad{border-color:var(--rust);}
 .trucklist{margin:-4px 0 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
 .trucklist[hidden]{display:none;}
 .trucklist .tl-h{position:sticky;top:0;background:var(--panel);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:6px 10px;border-bottom:1px solid var(--line);}
@@ -978,8 +976,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-21 16:26';
-  const APP_VERSION = '10.13';
+  const BUILD_TIME_MST = '2026-12-21 16:45';
+  const APP_VERSION = '10.14';
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -1689,26 +1687,18 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     const last = lastTruckForDate(form.date);
     return { all, last: (last && seen.has(last)) ? last : '', current: (form.truck && !seen.has(form.truck)) ? form.truck : '' };
   }
-  function truckNoteText(){
-    const t = String(form.truck||'').trim();
-    if(!t) return '';
-    return truckOptions().all.some(x=>x.toLowerCase()===t.toLowerCase()) ? '' : 'No fuel pins saved for this truck';
-  }
-  function truckListInner(q){
-    const o = truckOptions();
-    q = String(q||'').trim().toLowerCase();
-    const cur = String(form.truck||'').trim().toLowerCase();
-    const item = t=> `<button type="button" class="tl-i${t.toLowerCase()===cur?' sel':''}" role="option" data-truck="${esc(t)}"><span>${esc(t)}</span>${t.toLowerCase()===cur?'<span class="ck">✓</span>':''}</button>`;
-    const match = t=> !q || t.toLowerCase().includes(q);
-    const all = o.all.filter(match);
-    let h = '';
-    if(o.last && match(o.last)) h += `<div class="tl-h">Last used</div>` + item(o.last);
-    if(all.length) h += `<div class="tl-h">${q?'Matching':'All'} trucks (${all.length})</div>` + all.map(item).join('');
-    if(!h) h = `<div class="tl-empty">${q ? 'No match — "'+esc(String(form.truck).trim())+'" will be used' : 'No trucks in Fuel Pins yet'}</div>`;
-    return h;
-  }
   function truckListHtml(){
-    return `<div class="trucklist" id="truck_list" role="listbox" hidden>${truckListInner('')}</div>`;
+    const o = truckOptions();
+    const item = t=> `<button type="button" class="tl-i${t===form.truck?' sel':''}" role="option" aria-selected="${t===form.truck}" data-truck="${esc(t)}"><span>${esc(t)}</span>${t===form.truck?'<span class="ck">✓</span>':''}</button>`;
+    let h = `<div class="trucklist" id="truck_list" role="listbox" hidden>`;
+    if(!o.all.length && !o.current){
+      h += `<div class="tl-empty">Add trucks in Fuel Pins first</div>`;
+    } else {
+      if(o.current) h += `<div class="tl-h">Current entry</div>` + item(o.current);
+      if(o.last) h += `<div class="tl-h">Last used</div>` + item(o.last);
+      if(o.all.length) h += `<div class="tl-h">All trucks (${o.all.length})</div>` + o.all.map(item).join('');
+    }
+    return h + `</div>`;
   }
   function field(label, html){
     return `<div class="field"><label>${label}</label>${html}</div>`;
@@ -1721,7 +1711,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       : `<div class="card"><h2>${editingId ? 'Edit Entry' : 'New Entry'}</h2>`;
     html += `<div class="row">`;
     html += field('Date', `<input type="date" id="f_date" value="${esc(form.date)}">`);
-    html += field('Truck Number', `<input type="text" id="f_truck" placeholder="e.g. 4521" value="${esc(form.truck)}" autocomplete="off" autocapitalize="off" spellcheck="false" aria-autocomplete="list" aria-controls="truck_list"><div class="tnote" id="truck_note"${truckNoteText()?'':' hidden'}>${truckNoteText()}</div>`);
+    html += field('Truck Number', `<button type="button" class="truckbtn" id="f_truck" aria-haspopup="listbox" aria-expanded="false">${form.truck ? `<span class="tv">${esc(form.truck)}</span><span style="color:var(--moss);font-weight:700">✓</span>` : `<span class="tph">${truckOptions().all.length ? 'Select truck' : 'Add trucks in Fuel Pins first'}</span><span class="tc">▾</span>`}</button>`);
     html += `</div>`;
     html += truckListHtml();
 
@@ -2872,66 +2862,32 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         render();
       };
       if(fTruck){
-        const tl = $('#truck_list'), note = $('#truck_note');
-        // Keep the list inside the part of the screen the keyboard leaves free:
-        // scroll the field up under the header, then size the list to the space left.
-        const vv = window.visualViewport;
-        const fit = (scrollField)=>{
-          if(!tl || tl.hidden) return;
-          const hdr = document.getElementById('app_hdr');
-          const hb = hdr ? hdr.getBoundingClientRect().bottom : 0;
-          if(scrollField){
-            const dy = fTruck.getBoundingClientRect().top - (hb + 24);
-            if(Math.abs(dy) > 4) window.scrollBy(0, dy);
-          }
-          const vh = vv ? (vv.height + vv.offsetTop) : window.innerHeight;
-          const room = vh - tl.getBoundingClientRect().top - 64; // 64 = iOS keyboard toolbar + gap
-          tl.style.maxHeight = Math.max(88, Math.min(240, room)) + 'px';
-        };
-        let fitTimers = [];
-        const onVV = ()=> fit(false);
-        const setOpen = (on, q, scrollField)=>{
+        const tl = $('#truck_list');
+        const setOpen = on=>{
           if(!tl) return;
-          fitTimers.forEach(clearTimeout); fitTimers = [];
-          if(on){
-            tl.innerHTML = truckListInner(q);
-            tl.scrollTop = 0;
-            tl.hidden = false;
-            fit(scrollField);
-            if(scrollField) fitTimers = [120, 350, 700].map(ms=> setTimeout(()=>fit(true), ms));
-            if(vv){ vv.removeEventListener('resize', onVV); vv.addEventListener('resize', onVV); }
-          } else {
-            tl.hidden = true;
-            if(vv) vv.removeEventListener('resize', onVV);
-          }
+          tl.hidden = !on;
+          fTruck.classList.toggle('open', on);
           fTruck.setAttribute('aria-expanded', on ? 'true' : 'false');
+          if(on){
+            tl.scrollTop = 0;
+            // bring the field up under the header and size the list to the screen
+            const hdr = document.getElementById('app_hdr');
+            const hb = hdr ? hdr.getBoundingClientRect().bottom : 0;
+            const dy = fTruck.getBoundingClientRect().top - (hb + 12);
+            if(Math.abs(dy) > 4) window.scrollBy(0, dy);
+            const vv = window.visualViewport;
+            const vh = vv ? (vv.height + vv.offsetTop) : window.innerHeight;
+            const room = vh - tl.getBoundingClientRect().top - 16;
+            tl.style.maxHeight = Math.max(120, Math.min(300, room)) + 'px';
+          }
         };
-        fTruck.onfocus = ()=>{ if(note) note.hidden = true; setOpen(true, '', true); };
-        fTruck.onclick = ()=>{ if(tl && tl.hidden) setOpen(true, '', true); };
-        fTruck.oninput = e=>{
-          form.truck = e.target.value;
-          fTruck.classList.remove('bad');
-          if(note) note.hidden = true;
-          setOpen(true, e.target.value);
+        fTruck.onclick = ()=> setOpen(tl && tl.hidden);
+        if(tl) tl.onclick = e=>{
+          const b = e.target.closest('[data-truck]');
+          if(!b) return;
+          form.truck = b.getAttribute('data-truck');
+          render();
         };
-        fTruck.onblur = ()=>{
-          if(note){ const n = truckNoteText(); note.textContent = n; note.hidden = !n; }
-          setTimeout(()=> setOpen(false), 150);
-        };
-        fTruck.onkeydown = e=>{ if(e.key==='Enter'){ e.preventDefault(); fTruck.blur(); } };
-        if(tl){
-          tl.onmousedown = e=> e.preventDefault();
-          tl.onclick = e=>{
-            const b = e.target.closest('[data-truck]');
-            if(!b) return;
-            form.truck = b.getAttribute('data-truck');
-            fTruck.value = form.truck;
-            fTruck.classList.remove('bad');
-            if(note){ const n = truckNoteText(); note.textContent = n; note.hidden = !n; }
-            setOpen(false);
-            fTruck.blur();
-          };
-        }
       }
 
       const pickDh = $('#pick_dh'), pickTmw = $('#pick_tmw');
@@ -4899,7 +4855,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 
   function validateTMWForm(){
     if(!form.date){ toast('Enter date'); return false; }
-    if(!String(form.truck||'').trim()){ toast('Enter or select a truck'); const b=document.getElementById('f_truck'); if(b) b.classList.add('bad'); return false; }
+    if(!form.truck){ toast('Select a truck from the list'); const b=document.getElementById('f_truck'); if(b) b.classList.add('bad'); return false; }
     if(form.type !== 'TMW'){ return false; }
     if(!form.tmw.number || !form.tmw.site){ toast('Fill TMW number and site'); return false; }
     if(!/^\d{7}$/.test(form.tmw.number.trim())){ toast('TMW number must be exactly 7 digits — please check it'); return false; }
@@ -4911,7 +4867,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 
   function validateDHForm(){
     if(!form.date){ toast('Enter date'); return false; }
-    if(!String(form.truck||'').trim()){ toast('Enter or select a truck'); const b=document.getElementById('f_truck'); if(b) b.classList.add('bad'); return false; }
+    if(!form.truck){ toast('Select a truck from the list'); const b=document.getElementById('f_truck'); if(b) b.classList.add('bad'); return false; }
     if(!form.dh.number){ toast('Enter Deadhead number'); return false; }
     if(!/^\d{7}$/.test(form.dh.number.trim())){ toast('DH number must be exactly 7 digits'); return false; }
     if(form.dh.ref && !/^\d{6}$/.test(form.dh.ref.trim())){ toast('Reference number must be exactly 6 digits'); return false; }
