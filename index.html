@@ -138,6 +138,37 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .typebtn{flex:1;padding:14px;border:2px solid var(--line);border-radius:4px;background:var(--paper);font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.04em;cursor:pointer;color:var(--muted);}
 .typebtn.dh.active{border-color:var(--rust);color:var(--rust);background:var(--tint-rust);}
 .typebtn.tmw.active{border-color:var(--moss);color:var(--moss);background:var(--tint-moss);}
+.typebtn.sick.active{border-color:var(--rust);color:var(--rust);background:var(--tint-rust);}
+.typebtn.pers.active{border-color:var(--moss);color:var(--moss);background:var(--tint-moss);}
+.h2row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.dobtn{font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:3px;cursor:pointer;min-height:36px;}
+.dopick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
+.dosum{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);background:var(--paper);border-radius:4px;font-size:13px;color:var(--ink);line-height:1.45;}
+.dosum .m{color:var(--muted);font-size:12px;margin-top:3px;}
+.dosum.err{border-color:var(--rust);color:var(--rust);}
+.dstat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px;}
+.dstat div{border:1px solid var(--line);background:var(--paper);border-radius:4px;padding:5px 4px;display:flex;align-items:baseline;justify-content:center;gap:5px;}
+.dstat b{font-size:17px;font-weight:800;color:var(--ink);line-height:1;}
+.dstat .s b{color:var(--rust);} .dstat .p b{color:var(--moss);}
+.dstat span{font-size:10px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);}
+.colhd{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:left;cursor:pointer;min-height:32px;text-transform:inherit;letter-spacing:inherit;}
+.colhd .coll{flex:none;}
+.colhd .cols{flex:1;min-width:0;text-align:right;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.colhd .colch{flex:none;color:var(--muted);transition:transform .15s;}
+.colhd[aria-expanded="false"] .colch{transform:rotate(-90deg);}
+.card.is-col>h2{border-bottom:0;margin-bottom:0;padding-bottom:0;}
+.colbody[hidden]{display:none;}
+.colpanel-h{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
+.dyrs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
+.dyrs .typebtn{flex:1;min-width:64px;padding:9px 4px;font-size:12px;}
+.dyrs .typebtn.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.dyrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);}
+.dyrow .dd{flex:1;font-weight:800;font-size:14px;color:var(--ink);}
+.dtag{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:3px;border:1px solid;white-space:nowrap;}
+.dtag.s{color:var(--rust);border-color:var(--rust);} .dtag.p{color:var(--moss);border-color:var(--moss);}
+.dylink{background:none;border:0;color:var(--muted);font-family:inherit;font-size:13px;cursor:pointer;padding:9px 6px;min-height:36px;}
+.dyx{border:1px solid var(--line);background:var(--paper);color:var(--muted);border-radius:3px;padding:7px 10px;font-size:13px;cursor:pointer;min-height:36px;min-width:36px;}
+.dyedit{padding:10px 0;border-bottom:1px solid var(--line);}
 
 .waitbox{border:1px dashed var(--amber);border-radius:4px;padding:14px;margin-top:10px;background:var(--tint-amber);position:relative;}
 .waitbox .wnum{position:absolute;top:-10px;left:10px;background:var(--amber);color:var(--on-accent);font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;}
@@ -351,6 +382,32 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   let editingFuelId = null;
   let fuelForm = { truck:'', pins:[''] };
   let deletedEntries = [];
+  const DAYOFF_REASONS = ['Sick Day','Personal'];
+  let daysOff = [];          // days off [{id,date:'YYYY-MM-DD',reason:'Sick Day'|'Personal',created}] — one entry per date, synced per user id
+  let dayOffDraft = null;    // New Entry 'Day Off' form {from,to,reason,skip}
+  let dayOffYear = '', dayOffEdit = null, dayOffShowAll = false;
+  // Collapsible Settings sections (remembered on this device). Default: collapsed.
+  let collapsedUI = {};
+  try{ collapsedUI = JSON.parse(localStorage.getItem('worklog:collapsed') || '{}') || {}; }catch(e){ collapsedUI = {}; }
+  function isCollapsed(id){ return collapsedUI[id] !== false; }
+  function colToggleBtn(id, label, summary, labelClass){
+    const c = isCollapsed(id);
+    return `<button type="button" class="colhd" data-collapse="${id}" aria-expanded="${c?'false':'true'}"><span class="coll ${labelClass||''}">${label}</span><span class="cols">${summary||''}</span><span class="colch" aria-hidden="true">\u25BE</span></button>`;
+  }
+  function bindCollapsers(){
+    app.querySelectorAll('[data-collapse]').forEach(btn=>{
+      btn.onclick = ()=>{
+        const id = btn.getAttribute('data-collapse');
+        const nowCollapsed = !isCollapsed(id);
+        collapsedUI[id] = !nowCollapsed ? false : true;
+        collapsedUI[id] = nowCollapsed;
+        try{ localStorage.setItem('worklog:collapsed', JSON.stringify(collapsedUI)); }catch(e){}
+        btn.setAttribute('aria-expanded', nowCollapsed ? 'false' : 'true');
+        const body = app.querySelector('[data-colbody="'+id+'"]'); if(body) body.hidden = nowCollapsed;
+        const card = btn.closest('.card'); if(card && btn.closest('h2')) card.classList.toggle('is-col', nowCollapsed);
+      };
+    });
+  }
   let schedules = [];        // fixed work schedules [{id,type,start,active}] — synced per user id
   let payWeekTab = 'this';   // Pay Check card: 'this' | 'last' week (schedule-based)
   let schedViewMonth = '';   // 'YYYY-MM' month shown in the schedule calendar ('' = current month)
@@ -400,7 +457,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // A delete/restore touches both the entry list and Trash; count it once (hide the 'trash' item
   // whenever an entry item is present). A Trash-only change (e.g. emptying Trash) still counts as 1.
   function syncVisible(arr){
-    const other = new Set(['rates','fuel pins','schedule','trash']);
+    const other = new Set(['rates','fuel pins','schedule','days off','trash']);
     arr = [...new Set(arr)];
     return arr.some(k=>!other.has(k)) ? arr.filter(k=>k!=='trash') : arr;
   }
@@ -587,6 +644,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         fuelPins: JSON.stringify(fuelPins),
         deletedEntries: JSON.stringify(deletedEntries),
         schedules: JSON.stringify(schedules),
+        daysOff: JSON.stringify(daysOff),
         updatedAt: Date.now()
       });
       localStorage.setItem('worklog:last_fb_sync', new Date().toISOString());
@@ -657,6 +715,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         fuelPins = data.fuelPins ? JSON.parse(data.fuelPins) : [];
         deletedEntries = data.deletedEntries ? JSON.parse(data.deletedEntries) : [];
         if(data.schedules && localStorage.getItem('worklog:pending_sync') !== '1'){ try{ schedules = JSON.parse(data.schedules); localStorage.setItem('worklog:schedules', data.schedules); }catch(e){} }
+        if(data.daysOff && localStorage.getItem('worklog:pending_sync') !== '1'){ try{ daysOff = cleanDaysOff(JSON.parse(data.daysOff)); localStorage.setItem('worklog:daysoff', JSON.stringify(daysOff)); }catch(e){} }
         // "Last synced" should reflect the most recent time this device was
         // confirmed in agreement with the server — that's just as true after a
         // successful pull (this function) as after a successful push
@@ -740,6 +799,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         }
         deletedEntries = data.deletedEntries ? JSON.parse(data.deletedEntries) : [];
         if(data.schedules && localStorage.getItem('worklog:pending_sync') !== '1'){ try{ schedules = JSON.parse(data.schedules); localStorage.setItem('worklog:schedules', data.schedules); }catch(e){} }
+        if(data.daysOff && localStorage.getItem('worklog:pending_sync') !== '1'){ try{ daysOff = cleanDaysOff(JSON.parse(data.daysOff)); localStorage.setItem('worklog:daysoff', JSON.stringify(daysOff)); }catch(e){} }
         try{
           localStorage.setItem('worklog:entries', JSON.stringify(entries));
           localStorage.setItem('worklog:deleted', JSON.stringify(deletedEntries));
@@ -803,8 +863,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     fuelPins = [];
     deletedEntries = [];
     schedules = [];
+    daysOff = []; dayOffDraft = null; dayOffEdit = null;
     scheduleDraft = null;
-    try{ localStorage.removeItem('worklog:schedules'); }catch(e){}
+    try{ localStorage.removeItem('worklog:schedules'); localStorage.removeItem('worklog:daysoff'); }catch(e){}
     try{
       localStorage.removeItem('worklog:entries');
       localStorage.removeItem('worklog:rates');
@@ -875,7 +936,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
           try{ if(rates.length) localStorage.setItem('worklog:rates', JSON.stringify(rates)); }catch(e){}
           try{ if(fuelPins.length) localStorage.setItem('worklog:fuelpins', JSON.stringify(fuelPins)); }catch(e){}
           try{ localStorage.setItem('worklog:deleted', JSON.stringify(deletedEntries)); }catch(e){}
-          if(entriesChanged){ autoBackup(); markDirty('entries'); fbSyncToCloud(); }
+          if(entriesChanged){ markDirty('entries'); fbSyncToCloud(); }
         }
       } else {
         // Offline: check against locally cached PIN if available
@@ -976,8 +1037,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-21 17:52';
-  const APP_VERSION = '10.18';
+  const BUILD_TIME_MST = '2026-12-22 03:38';
+  const APP_VERSION = '11.1';
+  try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
     return new Intl.DateTimeFormat('en-CA', {
@@ -1569,6 +1631,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       }catch(e){ fuelPins = baseFuelPins.map(p=>({...p})); }
     }
     try{ const sraw = localStorage.getItem('worklog:schedules'); schedules = sraw ? JSON.parse(sraw) : []; }catch(e){ schedules = []; }
+    try{ const draw2 = localStorage.getItem('worklog:daysoff'); daysOff = cleanDaysOff(draw2 ? JSON.parse(draw2) : []); }catch(e){ daysOff = []; }
     try{
       const draw = localStorage.getItem('worklog:deleted');
       deletedEntries = draw ? JSON.parse(draw) : [];
@@ -1605,7 +1668,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   function saveEntries(){
     try{
       localStorage.setItem('worklog:entries', JSON.stringify(entries));
-      autoBackup();
+      
       markEntriesDirty(); fbSyncToCloud();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
   }
@@ -1624,7 +1687,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         });
         localStorage.setItem('worklog:rates', JSON.stringify(personal));
       }
-      autoBackup();
+      
       markDirty('rates'); fbSyncToCloud();
       if(isAdmin()) fbSaveGlobalDefaults();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
@@ -1642,7 +1705,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         });
         localStorage.setItem('worklog:fuelpins', JSON.stringify(personal));
       }
-      autoBackup();
+      
       markDirty('fuel pins'); fbSyncToCloud();
       if(isAdmin()) fbSaveGlobalDefaults();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
@@ -1703,11 +1766,182 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     return `<div class="field"><label>${label}</label>${html}</div>`;
   }
 
+  // ================= Day Off tracker =================
+  // Only accept well-formed days off (from cloud, storage or CSV); one entry per date
+  function cleanDaysOff(arr){
+    const seen = new Set(), out = [];
+    (Array.isArray(arr) ? arr : []).forEach(x=>{
+      if(!x || typeof x.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || !DAYOFF_REASONS.includes(x.reason) || seen.has(x.date)) return;
+      seen.add(x.date);
+      out.push({ id: String(x.id || ('d_'+x.date)), date:x.date, reason:x.reason, created:Number(x.created)||0 });
+    });
+    return out;
+  }
+  function fmtDayOff(ds){ return new Date(ds+'T00:00:00').toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'}); }
+  function saveDaysOff(){
+    try{
+      localStorage.setItem('worklog:daysoff', JSON.stringify(daysOff));
+      markDirty('days off'); fbSyncToCloud();
+    }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
+  }
+  function dayOffCounts(yr){
+    const l = daysOff.filter(x=>String(x.date).slice(0,4)===String(yr));
+    const sick = l.filter(x=>x.reason==='Sick Day').length;
+    return { total:l.length, sick, pers:l.length-sick };
+  }
+  // What a From/To range would add: skips dates that already have a day off, and (for a multi-day range) days already off on the active work schedule
+  function dayOffPlan(d){
+    if(!d.from || !d.to) return { err:'Pick the dates' };
+    if(d.to < d.from) return { err:'\u201cTo\u201d is before \u201cFrom\u201d' };
+    const n = dayNum(d.to) - dayNum(d.from) + 1;
+    if(n > 31) return { err:'Up to 31 days at a time' };
+    const sch = schedules.find(x=>x.active);
+    const skip = [], dup = [], add = [];
+    for(let i=0;i<n;i++){
+      const ds = dayStr(dayNum(d.from)+i);
+      if(daysOff.some(x=>x.date===ds)) dup.push(ds);
+      else if(n > 1 && d.skip && sch){
+        const info = scheduleDayInfo(sch.type, sch.start, ds);
+        if(info && !info.on) skip.push(ds); else add.push(ds);
+      } else add.push(ds);
+    }
+    return { n, skip, dup, add };
+  }
+  function doSummaryHtml(){
+    const d = dayOffDraft, pl = dayOffPlan(d);
+    if(pl.err) return `<div class="dosum err" id="do_sum">${esc(pl.err)}</div>`;
+    const k = pl.add.length;
+    let h = `<div class="dosum" id="do_sum"><b>${k} day${k===1?'':'s'}</b>`;
+    if(k){ h += ` \u00b7 ${esc(fmtDayOff(pl.add[0]))}` + (k>1 ? ` \u2192 ${esc(fmtDayOff(pl.add[k-1]))}` : ''); }
+    if(pl.skip.length) h += `<div class="m">Skipping ${pl.skip.length} day${pl.skip.length===1?'':'s'} already off on your work schedule \u2014 not counted</div>`;
+    if(pl.dup.length) h += `<div class="m">${pl.dup.length} day${pl.dup.length===1?'':'s'} already saved as a day off \u2014 not added</div>`;
+    if(pl.n===1 && !pl.dup.length) h += `<div class="m">For several days, change the \u201cTo\u201d date</div>`;
+    return h + `</div>`;
+  }
+  function doSaveLabel(){
+    const pl = dayOffPlan(dayOffDraft);
+    const k = pl.err ? 0 : pl.add.length;
+    return k > 1 ? `Save ${k} Days Off` : 'Save Day Off';
+  }
+  function renderDayOffForm(){
+    const d = dayOffDraft, sch = schedules.find(x=>x.active);
+    let h = `<div class="card"><h2 class="h2row"><span>Day Off</span><button type="button" class="dobtn" id="do_cancel">\u2715 Cancel</button></h2>`;
+    h += `<div class="row">` + field('From', `<input type="date" id="do_from" value="${esc(d.from)}">`) + field('To', `<input type="date" id="do_to" value="${esc(d.to)}">`) + `</div>`;
+    h += doSummaryHtml();
+    if(sch) h += `<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink);margin:-4px 0 14px;"><input type="checkbox" id="do_skip" ${d.skip?'checked':''}> Skip days already off on my work schedule</label>`;
+    h += `<div class="field"><label>Reason</label></div><div class="dopick">
+      <button type="button" class="typebtn sick ${d.reason==='Sick Day'?'active':''}" data-do-reason="Sick Day">Sick Day</button>
+      <button type="button" class="typebtn pers ${d.reason==='Personal'?'active':''}" data-do-reason="Personal">Personal</button></div>`;
+    h += `<div class="btnrow"><button class="btn primary" id="do_save">${doSaveLabel()}</button><button class="btn ghost" id="do_cancel2">Cancel</button></div></div>`;
+    return h;
+  }
+  function saveDayOffDraft(){
+    const d = dayOffDraft, pl = dayOffPlan(d);
+    if(pl.err){ toast(pl.err); return; }
+    if(!d.reason){ toast('Select Sick Day or Personal'); return; }
+    if(!pl.add.length){ toast('Nothing to add \u2014 those days are already saved or off on your schedule'); return; }
+    const worked = pl.add.filter(ds=>entries.some(e=>e.date===ds));
+    const doSave = ()=>{
+      if(!dayOffDraft) return; // already saved (double tap)
+      pl.add = pl.add.filter(ds=>!daysOff.some(x=>x.date===ds));
+      if(!pl.add.length){ dayOffDraft = null; render(); return; }
+      pl.add.forEach(ds=> daysOff.push({ id:'d_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), date:ds, reason:d.reason, created:Date.now() }));
+      saveDaysOff();
+      const yr = pl.add[0].slice(0,4), c = dayOffCounts(yr);
+      dayOffYear = yr;
+      dayOffDraft = null;
+      toast(`\u2713 ${pl.add.length} day${pl.add.length===1?'':'s'} off saved \u00b7 ${d.reason} \u00b7 ${yr} total: ${c.total}`);
+      render();
+    };
+    if(worked.length) confirmModal(worked.length===1 ? `You already logged work on ${fmtDayOff(worked[0])}. Save it as a day off anyway?` : `You already logged work on ${worked.length} of these days. Save them as days off anyway?`, doSave);
+    else doSave();
+  }
+  function bindDayOffEntry(){
+    const $ = sel => app.querySelector(sel);
+    const open = $('#do_open');
+    if(open) open.onclick = ()=>{ const t = form.date || todayMST(); dayOffDraft = { from:t, to:t, reason:'', skip:true }; render(); };
+    if(!dayOffDraft || !$('#do_from')) return;
+    const upd = ()=>{ const el = $('#do_sum'); if(el) el.outerHTML = doSummaryHtml(); const b = $('#do_save'); if(b) b.textContent = doSaveLabel(); };
+    const onFrom = e=>{ dayOffDraft.from = e.target.value; if(dayOffDraft.to < dayOffDraft.from){ dayOffDraft.to = dayOffDraft.from; $('#do_to').value = dayOffDraft.to; } upd(); };
+    const onTo = e=>{ dayOffDraft.to = e.target.value; upd(); };
+    ['input','change'].forEach(ev=>{ $('#do_from').addEventListener(ev, onFrom); $('#do_to').addEventListener(ev, onTo); });
+    const sk = $('#do_skip'); if(sk) sk.onchange = ()=>{ dayOffDraft.skip = sk.checked; upd(); };
+    app.querySelectorAll('[data-do-reason]').forEach(b=>{
+      b.onclick = ()=>{ dayOffDraft.reason = b.getAttribute('data-do-reason'); app.querySelectorAll('[data-do-reason]').forEach(x=>x.classList.toggle('active', x===b)); };
+    });
+    const cancel = ()=>{ dayOffDraft = null; render(); };
+    $('#do_cancel').onclick = cancel; $('#do_cancel2').onclick = cancel;
+    $('#do_save').onclick = saveDayOffDraft;
+  }
+  function renderDaysOffCard(){
+    const cur = todayMST().slice(0,4);
+    const years = [...new Set([cur, ...daysOff.map(x=>String(x.date).slice(0,4))])].sort().reverse();
+    const yr = years.includes(dayOffYear) ? dayOffYear : cur;
+    const list = daysOff.filter(x=>String(x.date).slice(0,4)===yr).sort((a,b)=>b.date.localeCompare(a.date));
+    const c = dayOffCounts(yr);
+    const dc = isCollapsed('daysoff');
+    let h = `<div class="card${dc?' is-col':''}"><h2>${colToggleBtn('daysoff','Days Off', `${c.total} in ${yr}${c.total?` \u00b7 ${c.sick} sick \u00b7 ${c.pers} personal`:''}`)}</h2><div class="colbody" data-colbody="daysoff" ${dc?'hidden':''}>`;
+    if(years.length > 1) h += `<div class="dyrs">${years.map(y=>`<button type="button" class="typebtn ${y===yr?'active':''}" data-do-year="${esc(y)}">${esc(y)}</button>`).join('')}</div>`;
+    h += `<div class="dstat"><div><b>${c.total}</b><span>Total</span></div><div class="s"><b>${c.sick}</b><span>Sick</span></div><div class="p"><b>${c.pers}</b><span>Personal</span></div></div>`;
+    h += `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">${yr===cur ? 'Resets to 0 on Jan 1. Past years stay saved.' : 'Year ended Dec 31, '+yr+' \u00b7 final count'}</div>`;
+    if(!list.length) h += `<div style="font-size:13px;color:var(--muted);padding:6px 0;">No days off saved for ${yr}. Use the Day Off button on New Entry.</div>`;
+    const shown = dayOffShowAll ? list : list.slice(0, 8);
+    shown.forEach(x=>{
+      if(dayOffEdit && dayOffEdit.id===x.id){
+        h += `<div class="dyedit"><div class="field"><label>Date</label><input type="date" id="do_e_date" value="${esc(dayOffEdit.date)}"></div>
+          <div class="dopick" style="margin-top:2px;">
+            <button type="button" class="typebtn sick ${dayOffEdit.reason==='Sick Day'?'active':''}" data-do-ereason="Sick Day">Sick Day</button>
+            <button type="button" class="typebtn pers ${dayOffEdit.reason==='Personal'?'active':''}" data-do-ereason="Personal">Personal</button></div>
+          <div class="btnrow" style="margin-top:0;"><button class="btn primary" id="do_e_save">Save Changes</button><button class="btn ghost" id="do_e_cancel">Cancel</button></div></div>`;
+      } else {
+        const sick = x.reason==='Sick Day';
+        h += `<div class="dyrow"><span class="dd">${esc(fmtDayOff(x.date))}${x.date.slice(0,4)!==cur?' '+x.date.slice(0,4):''}</span><span class="dtag ${sick?'s':'p'}">${esc(x.reason)}</span><button type="button" class="dylink" data-do-edit="${esc(x.id)}">Edit</button><button type="button" class="dyx" data-do-del="${esc(x.id)}" aria-label="Remove ${esc(fmtDayOff(x.date))}">\u2715</button></div>`;
+      }
+    });
+    if(list.length > 8) h += `<button type="button" class="dylink" id="do_showall" style="padding-left:0;">${dayOffShowAll ? 'Show fewer' : 'Show all ('+list.length+')'}</button>`;
+    return h + `</div></div>`;
+  }
+  function bindDaysOffCard(){
+    const $ = sel => app.querySelector(sel);
+    app.querySelectorAll('[data-do-year]').forEach(b=>{ b.onclick = ()=>{ dayOffYear = b.getAttribute('data-do-year'); dayOffShowAll = false; dayOffEdit = null; render(); }; });
+    const sa = $('#do_showall'); if(sa) sa.onclick = ()=>{ dayOffShowAll = !dayOffShowAll; render(); };
+    app.querySelectorAll('[data-do-edit]').forEach(b=>{
+      b.onclick = ()=>{ const x = daysOff.find(v=>v.id===b.getAttribute('data-do-edit')); if(x){ dayOffEdit = { id:x.id, date:x.date, reason:x.reason }; render(); } };
+    });
+    app.querySelectorAll('[data-do-del]').forEach(b=>{
+      b.onclick = ()=>{
+        const x = daysOff.find(v=>v.id===b.getAttribute('data-do-del')); if(!x) return;
+        confirmModal(`Remove ${fmtDayOff(x.date)} (${x.reason}) from your days off?`, ()=>{
+          daysOff = daysOff.filter(v=>v.id!==x.id); saveDaysOff(); toast('Day off removed'); render();
+        });
+      };
+    });
+    if(dayOffEdit){
+      const ed = $('#do_e_date');
+      if(ed){ ['input','change'].forEach(ev=>ed.addEventListener(ev, e=>{ dayOffEdit.date = e.target.value; })); }
+      app.querySelectorAll('[data-do-ereason]').forEach(b=>{
+        b.onclick = ()=>{ dayOffEdit.reason = b.getAttribute('data-do-ereason'); app.querySelectorAll('[data-do-ereason]').forEach(x=>x.classList.toggle('active', x===b)); };
+      });
+      const cancel = $('#do_e_cancel'); if(cancel) cancel.onclick = ()=>{ dayOffEdit = null; render(); };
+      const save = $('#do_e_save');
+      if(save) save.onclick = ()=>{
+        const e = dayOffEdit, x = daysOff.find(v=>v.id===e.id);
+        if(!x){ dayOffEdit = null; render(); return; }
+        if(!/^\d{4}-\d{2}-\d{2}$/.test(e.date)){ toast('Pick a date'); return; }
+        if(daysOff.some(v=>v.id!==x.id && v.date===e.date)){ toast('That date is already a day off'); return; }
+        const apply = ()=>{ x.date = e.date; x.reason = e.reason; dayOffYear = e.date.slice(0,4); dayOffEdit = null; saveDaysOff(); toast('\u2713 Day off updated'); render(); };
+        if(e.date !== x.date && entries.some(v=>v.date===e.date)) confirmModal(`You already logged work on ${fmtDayOff(e.date)}. Save it as a day off anyway?`, apply);
+        else apply();
+      };
+    }
+  }
+
   function renderEntryForm(inline){
+    if(!inline && !editingId && dayOffDraft) return renderDayOffForm();
     let html = inline
       ? `<div class="claimrow" style="display:block;border-left-color:var(--amber);">
           <div style="font-weight:800;font-size:13px;color:var(--ink);margin-bottom:12px;">Edit Entry</div>`
-      : `<div class="card"><h2>${editingId ? 'Edit Entry' : 'New Entry'}</h2>`;
+      : `<div class="card">${editingId ? '<h2>Edit Entry</h2>' : '<h2 class="h2row"><span>New Entry</span><button type="button" class="dobtn" id="do_open">Day Off</button></h2>'}`;
     html += `<div class="row">`;
     html += field('Date', `<input type="date" id="f_date" value="${esc(form.date)}">`);
     html += field('Truck Number', `<button type="button" class="truckbtn" id="f_truck" aria-haspopup="listbox" aria-expanded="false">${form.truck ? `<span class="tv">${esc(form.truck)}</span><span style="color:var(--moss);font-weight:700">✓</span>` : `<span class="tph">${truckOptions().all.length ? 'Select truck' : 'Add trucks in Fuel Pins first'}</span><span class="tc">▾</span>`}</button>`);
@@ -2836,7 +3070,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     const app = document.getElementById('app');
     const $ = sel => app.querySelector(sel);
     const tabEntry = $('#tab_entry'), tabLog = $('#tab_log'), tabPaycheck = $('#tab_paycheck'), tabRates = $('#tab_rates'), tabFuel = $('#tab_fuel'), tabDeleted = $('#tab_deleted'), tabData = $('#tab_data');
-    if(tabEntry) tabEntry.onclick = ()=>{ editingId = null; form = blankForm(); view='entry'; render(); };
+    if(tabEntry) tabEntry.onclick = ()=>{ editingId = null; form = blankForm(); dayOffDraft = null; view='entry'; render(); };
+    if(view==='entry') bindDayOffEntry();
     if(tabLog) tabLog.onclick = ()=>{ view='log'; render(); };
     if(tabPaycheck) tabPaycheck.onclick = ()=>{ view='paycheck'; render(); };
     if(tabRates) tabRates.onclick = ()=>{ view='rates'; render(); };
@@ -3471,6 +3706,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     }
     if(view==='data'){
       bindScheduleEvents();
+      bindDaysOffCard();
+      bindCollapsers();
       app.querySelectorAll('.theme_btn').forEach(b=>{ b.onclick = ()=> setTheme(b.getAttribute('data-theme-name')); });
       (function(){
         const picker = app.querySelector('#bg_picker'), hexIn = app.querySelector('#bg_hex'), msg = app.querySelector('#bg_msg');
@@ -3493,24 +3730,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       if(exportAllBtn) exportAllBtn.onclick = exportAll;
       const importAllFile = $('#import_all_file');
       if(importAllFile) importAllFile.onchange = e=>{ const f=e.target.files[0]; if(f) importAll(f); e.target.value=''; };
-
-      const ghSave = $('#gh_save_settings');
-      if(ghSave) ghSave.onclick = ()=>{
-        const u = $('#gh_user')?.value.trim();
-        const r = $('#gh_repo')?.value.trim();
-        const t = $('#gh_token')?.value.trim();
-        if(!u||!r||!t){ toast('Fill in all three GitHub fields'); return; }
-        localStorage.setItem('worklog:gh_user', u);
-        localStorage.setItem('worklog:gh_repo', r);
-        localStorage.setItem('worklog:gh_token', t);
-        _ghSha = null; // reset SHA cache on credential change
-        toast('GitHub settings saved');
-        render();
-      };
-      const ghBackup = $('#gh_backup');
-      if(ghBackup) ghBackup.onclick = githubBackup;
-      const ghRestore = $('#gh_restore');
-      if(ghRestore) ghRestore.onclick = githubRestore;
 
       app.querySelectorAll('[data-access-user]').forEach(cb=>{
         cb.addEventListener('change', async ()=>{
@@ -4056,7 +4275,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   function saveSchedules(){
     try{
       localStorage.setItem('worklog:schedules', JSON.stringify(schedules));
-      autoBackup();
+      
       markDirty('schedule'); fbSyncToCloud();
     }catch(e){ console.error('save failed', e); toast('Save failed \u2014 storage may be full'); }
   }
@@ -4251,11 +4470,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     const totalEntries = entries.length;
     const totalRates = rates.length;
     const totalPins = fuelPins.length;
-    const ghUser  = localStorage.getItem('worklog:gh_user')||'';
-    const ghRepo  = localStorage.getItem('worklog:gh_repo')||'';
-    const ghToken = localStorage.getItem('worklog:gh_token')||'';
-    const ghConfigured = !!(ghUser && ghRepo && ghToken);
-    const lastGhBackup = localStorage.getItem('worklog:gh_last_backup')||'';
 
     const online = isOnline();
     const pending = hasPendingSync;
@@ -4284,8 +4498,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 
         </div>
         <div style="padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-top:8px;">
-          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;">Theme</div>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+          <div class="colpanel-h">${colToggleBtn('theme','Theme', esc((THEMES.find(t=>t[0]===(document.documentElement.getAttribute('data-theme')||'light'))||THEMES[0])[1]))}</div>
+          <div class="colbody" data-colbody="theme" ${isCollapsed('theme')?'hidden':''}>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
             ${THEMES.map(t=>{ const on = (document.documentElement.getAttribute('data-theme')||'light')===t[0];
               return `<button class="theme_btn" data-theme-name="${t[0]}" style="flex:1 1 40%;min-width:84px;padding:9px 6px;border-radius:6px;border:2px solid ${on?'var(--ink)':'var(--line)'};background:${on?'var(--ink)':'var(--panel)'};color:${on?'var(--panel)':'var(--ink)'};font-weight:700;font-size:12px;cursor:pointer;">${t[1]}</button>`; }).join('')}
           </div>
@@ -4299,10 +4514,11 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
             </div>
             <div id="bg_msg" style="font-size:11px;color:var(--rust);min-height:14px;margin-top:4px;"></div>
           </div>
+          </div>
         </div>
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-top:8px;">
-          <div>
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px;">Data Sync</div>
+        <div style="padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-top:8px;">
+          <div class="colpanel-h">${colToggleBtn('datasync','Data Sync', `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${syncDotColor};margin-right:5px;vertical-align:middle;"></span>${syncStatusLabel}`)}</div>
+          <div class="colbody" data-colbody="datasync" ${isCollapsed('datasync')?'hidden':''} style="margin-top:8px;">
             <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px;">
               <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${syncDotColor};margin-right:6px;vertical-align:middle;"></span>${syncStatusLabel}
             </div>
@@ -4313,6 +4529,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         </div>
       </div>
 
+      ${renderDaysOffCard()}
       ${renderScheduleCard()}
 
       ${renderUserAccessCard()}
@@ -4354,35 +4571,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
             <div><span style="font-size:20px;font-weight:800;color:var(--ink);">${totalPins}</span><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Fuel Pin Sets</div></div>
           </div>
         </div>
-      </div>
-
-      <div class="card">
-        <h2 style="display:flex;align-items:center;gap:8px;">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="var(--ink)"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
-          GitHub Backup
-        </h2>
-        <p style="font-size:13px;color:var(--muted);margin:0 0 14px;line-height:1.5;">
-          Back up all your data to a private GitHub repo. Backs up automatically on every save once configured.
-        </p>
-        <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:12px;">
-          <div class="field"><label>GitHub Username</label><input type="text" id="gh_user" value="${esc(ghUser)}" placeholder="your-username" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-          <div class="field"><label>Repository Name</label><input type="text" id="gh_repo" value="${esc(ghRepo)}" placeholder="worklog-backup" autocomplete="off" autocapitalize="none" spellcheck="false"></div>
-          <div class="field"><label>Personal Access Token</label><input type="password" id="gh_token" value="${esc(ghToken)}" placeholder="ghp_••••••••••••••" autocomplete="off"></div>
-        </div>
-        <button class="btn ghost" id="gh_save_settings" style="width:100%;margin-bottom:14px;">Save GitHub Settings</button>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-          <button class="btn primary" id="gh_backup" style="flex:1;min-width:130px;" ${ghConfigured?'':'disabled'}>☁ Backup Now</button>
-          <button class="btn ghost" id="gh_restore" style="flex:1;min-width:130px;" ${ghConfigured?'':'disabled'}>↓ Restore Latest</button>
-        </div>
-        ${lastGhBackup ? `
-        <div style="padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;display:flex;justify-content:space-between;align-items:center;">
-          <div>
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px;">Last GitHub Backup</div>
-            <div style="font-size:13px;font-weight:700;color:var(--ink);">${new Date(lastGhBackup).toLocaleString()}</div>
-          </div>
-          <div style="font-size:20px;color:var(--moss);">✓</div>
-        </div>` : `<p style="font-size:12px;color:var(--muted);margin:0;">No backup yet — tap Backup Now to create your first one.</p>`}
-        ${!ghConfigured ? `<p style="font-size:12px;color:var(--muted);margin:10px 0 0;">⚠ Enter your GitHub details above and tap Save to enable backup.</p>` : ''}
       </div>`;
   }
 
@@ -4434,6 +4622,13 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       });
     }
 
+    // Section 5: Days off (only when there are any, so older exports stay identical)
+    const dayRows = [];
+    if(daysOff.length){
+      dayRows.push(['__section__','Day Off Date','Reason','','','','','','','','']);
+      daysOff.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(x=> dayRows.push(['daysoff', x.date, x.reason, '', '', '', '', '', '', '', '']));
+    }
+
     // Combine with blank separator rows
     const allRows = [
       ...entryRows,
@@ -4441,7 +4636,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       ...rateRows,
       ['','','','','','','','','','',''],
       ...fuelRows,
-      ...(schedRows.length > 1 ? [['','','','','','','','','','',''], ...schedRows] : [])
+      ...(schedRows.length > 1 ? [['','','','','','','','','','',''], ...schedRows] : []),
+      ...(dayRows.length > 1 ? [['','','','','','','','','','',''], ...dayRows] : [])
     ];
 
     const csv = allRows.map(r => r.map(csvCell).join(',')).join('\r\n');
@@ -4458,108 +4654,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     try{ localStorage.setItem('worklog:lastExport', String(lastExportTs)); }catch(e){}
     toast('All data exported');
     render();
-  }
-
-  function buildBackupPayload(){
-    // Build a full JSON snapshot of all data
-    return JSON.stringify({
-      version: 1,
-      exportedAt: new Date().toISOString(),
-      entries,
-      rates,
-      fuelPins,
-      deletedEntries,
-      schedules
-    }, null, 2);
-  }
-
-  let _ghSha = null; // cache SHA to avoid extra GET calls
-
-  async function autoBackup(){
-    const user  = localStorage.getItem('worklog:gh_user')||'';
-    const repo  = localStorage.getItem('worklog:gh_repo')||'';
-    const token = localStorage.getItem('worklog:gh_token')||'';
-    if(!user||!repo||!token) return; // not configured, skip silently
-    try {
-      const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/worklog-backup.json`;
-      const content = btoa(unescape(encodeURIComponent(buildBackupPayload())));
-      if(!_ghSha){
-        const chk = await fetch(apiUrl, { headers:{ 'Authorization':`token ${token}`, 'Accept':'application/vnd.github.v3+json' } });
-        if(chk.ok){ const f = await chk.json(); _ghSha = f.sha; }
-      }
-      const body = { message:`Auto-backup ${new Date().toISOString().slice(0,10)}`, content };
-      if(_ghSha) body.sha = _ghSha;
-      const res = await fetch(apiUrl, {
-        method:'PUT',
-        headers:{ 'Authorization':`token ${token}`, 'Accept':'application/vnd.github.v3+json', 'Content-Type':'application/json' },
-        body: JSON.stringify(body)
-      });
-      if(res.ok){
-        const data = await res.json();
-        _ghSha = data.content?.sha || null;
-        localStorage.setItem('worklog:gh_last_backup', new Date().toISOString());
-      }
-    } catch(e){ /* silent fail */ }
-  }
-
-  async function githubBackup(){
-    const user  = localStorage.getItem('worklog:gh_user')||'';
-    const repo  = localStorage.getItem('worklog:gh_repo')||'';
-    const token = localStorage.getItem('worklog:gh_token')||'';
-    if(!user||!repo||!token){ toast('GitHub not configured — enter details in Settings tab'); return; }
-    toast('Backing up to GitHub…');
-    const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/worklog-backup.json`;
-    const content = btoa(unescape(encodeURIComponent(buildBackupPayload())));
-    try {
-      let sha = _ghSha;
-      if(!sha){
-        const chk = await fetch(apiUrl, { headers:{ 'Authorization':`token ${token}`, 'Accept':'application/vnd.github.v3+json' } });
-        if(chk.ok){ const f = await chk.json(); sha = f.sha; }
-      }
-      const body = { message:`Backup ${new Date().toISOString().slice(0,10)}`, content };
-      if(sha) body.sha = sha;
-      const res = await fetch(apiUrl, {
-        method:'PUT',
-        headers:{ 'Authorization':`token ${token}`, 'Accept':'application/vnd.github.v3+json', 'Content-Type':'application/json' },
-        body: JSON.stringify(body)
-      });
-      if(res.ok){
-        const data = await res.json();
-        _ghSha = data.content?.sha || null;
-        localStorage.setItem('worklog:gh_last_backup', new Date().toISOString());
-        toast('✓ Backed up to GitHub');
-        render();
-      } else {
-        const err = await res.json();
-        toast('Backup failed: ' + (err.message||res.status));
-      }
-    } catch(e){ toast('Backup failed: ' + e.message); }
-  }
-
-  async function githubRestore(){
-    const user  = localStorage.getItem('worklog:gh_user')||'';
-    const repo  = localStorage.getItem('worklog:gh_repo')||'';
-    const token = localStorage.getItem('worklog:gh_token')||'';
-    if(!user||!repo||!token){ toast('GitHub not configured — enter details in Settings tab'); return; }
-    if(!confirm('Restore from GitHub? This will replace all current data with the latest backup.')) return;
-    toast('Fetching backup from GitHub…');
-    const apiUrl = `https://api.github.com/repos/${user}/${repo}/contents/worklog-backup.json`;
-    try {
-      const res = await fetch(apiUrl, {
-        headers: { 'Authorization': `token ${token}`, 'Accept': 'application/vnd.github.v3+json' }
-      });
-      if(!res.ok){ toast('No backup found on GitHub'); return; }
-      const file = await res.json();
-      _ghSha = file.sha;
-      const json = JSON.parse(decodeURIComponent(escape(atob(file.content.replace(/\n/g,'')))));
-      if(json.entries) { entries = json.entries; saveEntries(); }
-      if(json.rates) { rates = json.rates; saveRates(); }
-      if(json.fuelPins) { fuelPins = json.fuelPins; saveFuelPins(); }
-      if(json.deletedEntries) { deletedEntries = json.deletedEntries; saveDeletedEntries(); }
-      if(json.schedules) { schedules = json.schedules; saveSchedules(); }
-      toast('✓ Data restored from GitHub');
-      render();
-    } catch(e){ toast('Restore failed: ' + e.message); }
   }
 
   function parseCSV(text){
@@ -4594,7 +4688,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         let entriesAdded=0, entriesReplaced=0, ratesAdded=0, ratesReplaced=0, fuelAdded=0, fuelReplaced=0;
 
         // Find header rows for each section
-        let entryHeaderIdx = -1, rateHeaderIdx = -1, fuelHeaderIdx = -1, schedHeaderIdx = -1, schedAdded = 0;
+        let entryHeaderIdx = -1, rateHeaderIdx = -1, fuelHeaderIdx = -1, schedHeaderIdx = -1, schedAdded = 0, daysHeaderIdx = -1, daysAdded = 0;
         rows.forEach((r, i)=>{
           const first = (r[0]||'').trim().toLowerCase();
           if(first === '__section__'){
@@ -4603,10 +4697,11 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
             else if(second === 'site name') rateHeaderIdx = i;
             else if(second === 'truck') fuelHeaderIdx = i;
             else if(second === 'schedule type') schedHeaderIdx = i;
+            else if(second === 'day off date') daysHeaderIdx = i;
           }
         });
 
-        if(entryHeaderIdx === -1 && rateHeaderIdx === -1 && fuelHeaderIdx === -1 && schedHeaderIdx === -1){
+        if(entryHeaderIdx === -1 && rateHeaderIdx === -1 && fuelHeaderIdx === -1 && schedHeaderIdx === -1 && daysHeaderIdx === -1){
           toast('Format not recognized — use a file exported from this app');
           return;
         }
@@ -4833,6 +4928,19 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
           if(schedAdded) saveSchedules();
         }
 
+        // --- Import days off ---
+        if(daysHeaderIdx > -1){
+          getSectionRows(daysHeaderIdx).forEach(r=>{
+            if((r[0]||'').trim().toLowerCase() !== 'daysoff') return;
+            const date = (r[1]||'').trim(), reason = (r[2]||'').trim();
+            if(!/^\d{4}-\d{2}-\d{2}$/.test(date) || !DAYOFF_REASONS.includes(reason)) return;
+            if(daysOff.some(x=>x.date===date)) return;
+            daysOff.push({ id:'d_'+Date.now()+'_'+Math.random().toString(36).slice(2,7), date, reason, created:Date.now() });
+            daysAdded++;
+          });
+          if(daysAdded) saveDaysOff();
+        }
+
         lastImportTs = Date.now();
         try{ localStorage.setItem('worklog:lastImport', String(lastImportTs)); }catch(e){}
 
@@ -4841,6 +4949,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         if(ratesAdded||ratesReplaced) parts.push(`Rates: ${ratesAdded} added, ${ratesReplaced} updated`);
         if(fuelAdded||fuelReplaced) parts.push(`Fuel pins: ${fuelAdded} added, ${fuelReplaced} updated`);
         if(schedAdded) parts.push(`Schedules: ${schedAdded} added`);
+        if(daysAdded) parts.push(`Days off: ${daysAdded} added`);
         toast(parts.length ? `Import done — ${parts.join(' · ')}` : 'Nothing new to import');
         view = 'data';
         render();
@@ -5056,7 +5165,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       // e.g. showing an empty log or missing personal rate customizations on a fresh
       // device. We write directly to localStorage rather than calling saveEntries()/
       // saveRates()/etc. so a normal app launch doesn't also trigger an unnecessary
-      // extra Firestore write + GitHub auto-backup push every single time.
+      // extra Firestore write every single time.
       const hasCloud = await fbLoadFromCloud();
       if(hasCloud){
         const localEntries = (() => { try{ return JSON.parse(localStorage.getItem('worklog:entries')||'[]'); }catch(e){ return []; } })();
@@ -5065,9 +5174,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         try{ if(rates.length) localStorage.setItem('worklog:rates', JSON.stringify(rates)); }catch(e){}
         try{ if(fuelPins.length) localStorage.setItem('worklog:fuelpins', JSON.stringify(fuelPins)); }catch(e){}
         try{ localStorage.setItem('worklog:deleted', JSON.stringify(deletedEntries)); }catch(e){}
-        // Only push back to the cloud/GitHub if we actually found local-only entries
+        // Only push back to the cloud if we actually found local-only entries
         // (e.g. added while offline) that the cloud copy didn't have yet.
-        if(entriesChanged){ autoBackup(); markDirty('entries'); fbSyncToCloud(); }
+        if(entriesChanged){ markDirty('entries'); fbSyncToCloud(); }
       }
       loadEntries();
       startRealtimeSync();
