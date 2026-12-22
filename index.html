@@ -1037,8 +1037,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-22 03:38';
-  const APP_VERSION = '11.1';
+  const BUILD_TIME_MST = '2026-12-22 04:14';
+  const APP_VERSION = '11.3';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -4459,10 +4459,14 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       }
     });
     if(!rows) rows = `<p style="font-size:13px;color:var(--muted);">No registered users found.</p>`;
-    return `<div class="card">
-      <h2>User Access Control</h2>
+    const uc = isCollapsed('useraccess');
+    const nUsers = userAccessList.filter(u=>!ADMIN_USER_IDS.includes(String(u.userId).toLowerCase())).length;
+    return `<div class="card${uc?' is-col':''}">
+      <h2>${colToggleBtn('useraccess','User Access Control', `${nUsers} user${nUsers===1?'':'s'}`)}</h2>
+      <div class="colbody" data-colbody="useraccess" ${uc?'hidden':''}>
       <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5;">Visible only to admin accounts. Uncheck a box to hide that tab for a user — takes effect the next time they open the app.</p>
       ${rows}
+      </div>
     </div>`;
   }
 
@@ -4486,46 +4490,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
           <div style="min-width:0;"><div style="font-size:14px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👤 ${esc(currentUser.displayName)}</div>
           <div style="font-size:12px;color:var(--muted);margin-top:2px;">Name, PIN and sign out</div></div>
           <button class="btn primary" id="btn_profile" style="flex:none;padding:10px 18px;">Profile</button>
-        </div>
-      </div>
-      <div class="card">
-        <h2>App Info</h2>
-        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;">
-          <div>
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px;">Last App Build</div>
-            <div style="font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.03em;">v${esc(APP_VERSION)} &middot; ${BUILD_TIME_MST} MST</div>
-          </div>
-
-        </div>
-        <div style="padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-top:8px;">
-          <div class="colpanel-h">${colToggleBtn('theme','Theme', esc((THEMES.find(t=>t[0]===(document.documentElement.getAttribute('data-theme')||'light'))||THEMES[0])[1]))}</div>
-          <div class="colbody" data-colbody="theme" ${isCollapsed('theme')?'hidden':''}>
-          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
-            ${THEMES.map(t=>{ const on = (document.documentElement.getAttribute('data-theme')||'light')===t[0];
-              return `<button class="theme_btn" data-theme-name="${t[0]}" style="flex:1 1 40%;min-width:84px;padding:9px 6px;border-radius:6px;border:2px solid ${on?'var(--ink)':'var(--line)'};background:${on?'var(--ink)':'var(--panel)'};color:${on?'var(--panel)':'var(--ink)'};font-weight:700;font-size:12px;cursor:pointer;">${t[1]}</button>`; }).join('')}
-          </div>
-          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);">
-            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;">Day background color <span style="text-transform:none;letter-spacing:0;">(Day mode only)</span></div>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <input id="bg_picker" type="color" value="${currentCustomBg()||'#ffffff'}" aria-label="Pick background color" style="width:44px;height:40px;padding:2px;border:1px solid var(--line);border-radius:4px;background:var(--panel);flex:none;">
-              <input id="bg_hex" type="text" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="7" placeholder="#f6f4ee" value="${currentCustomBg()||''}" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:3px;font-size:14px;background:var(--paper);color:var(--ink);font-family:inherit;min-height:40px;">
-              <button id="bg_apply" class="btn primary" style="padding:9px 12px;font-size:12px;flex:none;">Apply</button>
-              <button id="bg_reset" class="btn ghost" style="padding:9px 12px;font-size:12px;flex:none;">Reset</button>
-            </div>
-            <div id="bg_msg" style="font-size:11px;color:var(--rust);min-height:14px;margin-top:4px;"></div>
-          </div>
-          </div>
-        </div>
-        <div style="padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-top:8px;">
-          <div class="colpanel-h">${colToggleBtn('datasync','Data Sync', `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${syncDotColor};margin-right:5px;vertical-align:middle;"></span>${syncStatusLabel}`)}</div>
-          <div class="colbody" data-colbody="datasync" ${isCollapsed('datasync')?'hidden':''} style="margin-top:8px;">
-            <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px;">
-              <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${syncDotColor};margin-right:6px;vertical-align:middle;"></span>${syncStatusLabel}
-            </div>
-            <div style="font-size:12px;color:var(--muted);line-height:1.5;max-width:420px;">${syncDetail}</div>
-            ${(()=>{ const ts = localStorage.getItem('worklog:last_fb_sync'); return ts ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;">Last synced: <strong style="color:var(--ink);">${new Date(ts).toLocaleString('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}</strong> MST</div>` : '<div style="font-size:12px;color:var(--muted);margin-top:6px;">Not synced yet this session</div>'; })()}
-            ${pending ? `<div style="font-size:12px;color:var(--rust);margin-top:6px;font-weight:600;">⏳ You have unsynced changes on this device — they'll upload automatically once connected.</div>` : ''}
-          </div>
         </div>
       </div>
 
@@ -4569,6 +4533,47 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
             <div><span style="font-size:20px;font-weight:800;color:var(--ink);">${totalEntries}</span><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Log Entries</div></div>
             <div><span style="font-size:20px;font-weight:800;color:var(--ink);">${totalRates}</span><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Site Rates</div></div>
             <div><span style="font-size:20px;font-weight:800;color:var(--ink);">${totalPins}</span><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Fuel Pin Sets</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>App Info</h2>
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;">
+          <div>
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px;">Last App Build</div>
+            <div style="font-size:14px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.03em;">v${esc(APP_VERSION)} &middot; ${BUILD_TIME_MST} MST</div>
+          </div>
+
+        </div>
+        <div style="padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-top:8px;">
+          <div class="colpanel-h">${colToggleBtn('theme','Theme', esc((THEMES.find(t=>t[0]===(document.documentElement.getAttribute('data-theme')||'light'))||THEMES[0])[1]))}</div>
+          <div class="colbody" data-colbody="theme" ${isCollapsed('theme')?'hidden':''}>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
+            ${THEMES.map(t=>{ const on = (document.documentElement.getAttribute('data-theme')||'light')===t[0];
+              return `<button class="theme_btn" data-theme-name="${t[0]}" style="flex:1 1 40%;min-width:84px;padding:9px 6px;border-radius:6px;border:2px solid ${on?'var(--ink)':'var(--line)'};background:${on?'var(--ink)':'var(--panel)'};color:${on?'var(--panel)':'var(--ink)'};font-weight:700;font-size:12px;cursor:pointer;">${t[1]}</button>`; }).join('')}
+          </div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);">
+            <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;">Day background color <span style="text-transform:none;letter-spacing:0;">(Day mode only)</span></div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <input id="bg_picker" type="color" value="${currentCustomBg()||'#ffffff'}" aria-label="Pick background color" style="width:44px;height:40px;padding:2px;border:1px solid var(--line);border-radius:4px;background:var(--panel);flex:none;">
+              <input id="bg_hex" type="text" inputmode="text" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="7" placeholder="#f6f4ee" value="${currentCustomBg()||''}" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:3px;font-size:14px;background:var(--paper);color:var(--ink);font-family:inherit;min-height:40px;">
+              <button id="bg_apply" class="btn primary" style="padding:9px 12px;font-size:12px;flex:none;">Apply</button>
+              <button id="bg_reset" class="btn ghost" style="padding:9px 12px;font-size:12px;flex:none;">Reset</button>
+            </div>
+            <div id="bg_msg" style="font-size:11px;color:var(--rust);min-height:14px;margin-top:4px;"></div>
+          </div>
+          </div>
+        </div>
+        <div style="padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;margin-top:8px;">
+          <div class="colpanel-h">${colToggleBtn('datasync','Data Sync', `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${syncDotColor};margin-right:5px;vertical-align:middle;"></span>${syncStatusLabel}`)}</div>
+          <div class="colbody" data-colbody="datasync" ${isCollapsed('datasync')?'hidden':''} style="margin-top:8px;">
+            <div style="font-size:14px;font-weight:700;color:var(--ink);margin-bottom:4px;">
+              <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${syncDotColor};margin-right:6px;vertical-align:middle;"></span>${syncStatusLabel}
+            </div>
+            <div style="font-size:12px;color:var(--muted);line-height:1.5;max-width:420px;">${syncDetail}</div>
+            ${(()=>{ const ts = localStorage.getItem('worklog:last_fb_sync'); return ts ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;">Last synced: <strong style="color:var(--ink);">${new Date(ts).toLocaleString('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}</strong> MST</div>` : '<div style="font-size:12px;color:var(--muted);margin-top:6px;">Not synced yet this session</div>'; })()}
+            ${pending ? `<div style="font-size:12px;color:var(--rust);margin-top:6px;font-weight:600;">⏳ You have unsynced changes on this device — they'll upload automatically once connected.</div>` : ''}
           </div>
         </div>
       </div>`;
