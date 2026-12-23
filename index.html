@@ -389,7 +389,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // Collapsible Settings sections (remembered on this device). Default: collapsed.
   let collapsedUI = {};
   try{ collapsedUI = JSON.parse(localStorage.getItem('worklog:collapsed') || '{}') || {}; }catch(e){ collapsedUI = {}; }
-  function isCollapsed(id){ return collapsedUI[id] !== false; }
+  function isCollapsed(id){ if(collapsedUI[id]===undefined) return id!=='paycard'; return collapsedUI[id] !== false; }
   function colToggleBtn(id, label, summary, labelClass){
     const c = isCollapsed(id);
     return `<button type="button" class="colhd" data-collapse="${id}" aria-expanded="${c?'false':'true'}"><span class="coll ${labelClass||''}">${label}</span><span class="cols">${summary||''}</span><span class="colch" aria-hidden="true">\u25BE</span></button>`;
@@ -468,10 +468,11 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     if(!ts) return null;
     const t = new Date(ts).getTime();
     if(isNaN(t)) return null;
-    // Minutes:seconds since the last confirmed sync, capped at 59:59
-    const secs = Math.min(3599, Math.max(0, Math.floor((Date.now() - t) / 1000)));
+    // MM:SS since the last confirmed sync; after one hour it keeps counting as H:MM:SS (never stops)
+    const secs = Math.max(0, Math.floor((Date.now() - t) / 1000));
     const pad = n => String(n).padStart(2,'0');
-    return 'Synced ' + pad(Math.floor(secs / 60)) + ':' + pad(secs % 60) + ' ago';
+    const h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), sc = secs % 60;
+    return 'Synced ' + (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(sc) + ' ago';
   }
   function syncNowInfo(){
     const showing = syncInFlight || Date.now() < syncShowUntil;
@@ -1037,8 +1038,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-22 04:14';
-  const APP_VERSION = '11.3';
+  const BUILD_TIME_MST = '2026-12-22 20:53';
+  const APP_VERSION = '11.5';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -2798,10 +2799,12 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
           <div style="font-size:18px;font-weight:800;color:var(--moss);">${fmtMoney(lw.week.total)}</div>
         </div>
       </div>
+${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:4px;">${colToggleBtn('paycard','Week details','')}</div><div class="colbody" data-colbody="paycard" ${c?'hidden':''}>`;})()}
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">Trips ${fmtMoney(lw.tripPay).replace('.00','')} &middot; Night ${fmtMoney(lw.nightPay).replace('.00','')} &middot; Other ${fmtMoney(lw.otherPay).replace('.00','')}</div>
       ${schedTabs}
       ${dayBody}
       ${lw.week.missing.length ? `<div style="font-size:11px;color:var(--rust);margin-top:6px;">No rate found for: ${esc(lw.week.missing.join(', '))}</div>` : ''}
+      </div>
     </div>` : '';
 
     let html = `${lwHtml}<div class="statusbar">
@@ -3488,6 +3491,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       app.querySelector('#pay_view_list')?.addEventListener('click', ()=>{ payViewMode='list'; render(); });
       app.querySelector('#pw_this')?.addEventListener('click', ()=>{ payWeekTab='this'; render(); });
       app.querySelector('#pw_last')?.addEventListener('click', ()=>{ payWeekTab='last'; render(); });
+      bindCollapsers();
 
       app.querySelectorAll('[data-pay]').forEach(sel=>{
         sel.onchange = e=>{
@@ -4295,7 +4299,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   }
   function renderScheduleCard(){
     const today = todayMST();
-    let h = `<div class="card"><h2>Work Schedule</h2>
+    const sc = isCollapsed('schedule');
+    let h = `<div class="card${sc?' is-col':''}"><h2>${colToggleBtn('schedule','Work Schedule', (()=>{ const a=schedules.find(x=>x.active)||schedules[0]; const t=a&&schedType(a.type); return a?esc(t?t.label:'Set'):'Not set'; })())}</h2><div class="colbody" data-colbody="schedule" ${sc?'hidden':''}>
       <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5;">Fixed repeating schedules are saved to your account (<strong>${esc(currentUser.userId)}</strong>) and sync across your devices.</p>`;
     schedules.forEach(s=>{
       const t = schedType(s.type); if(!t) return;
@@ -4355,7 +4360,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       }
       h += `</div>`;
     }
-    return h + `</div>`;
+    return h + `</div></div>`;
   }
   function bindScheduleEvents(){
     const $ = sel => app.querySelector(sel);
@@ -4484,12 +4489,14 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       : 'No connection to the Google server right now — changes are saved on this device and will sync once you\'re back online.';
 
     return `
-      <div class="card">
-        <h2>Account</h2>
+      <div class="card${isCollapsed('account')?' is-col':''}">
+        <h2>${colToggleBtn('account','Account', esc(currentUser.displayName||currentUser.userId||''))}</h2>
+        <div class="colbody" data-colbody="account" ${isCollapsed('account')?'hidden':''}>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
           <div style="min-width:0;"><div style="font-size:14px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👤 ${esc(currentUser.displayName)}</div>
           <div style="font-size:12px;color:var(--muted);margin-top:2px;">Name, PIN and sign out</div></div>
           <button class="btn primary" id="btn_profile" style="flex:none;padding:10px 18px;">Profile</button>
+        </div>
         </div>
       </div>
 
@@ -4498,8 +4505,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 
       ${renderUserAccessCard()}
 
-      <div class="card">
-        <h2>Export &amp; Import All Data</h2>
+      <div class="card${isCollapsed('exportall')?' is-col':''}">
+        <h2>${colToggleBtn('exportall','Export &amp; Import All Data','CSV')}</h2>
+        <div class="colbody" data-colbody="exportall" ${isCollapsed('exportall')?'hidden':''}>
         <p style="font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5;">
           A single CSV file covers all sections: work log entries, site rates, and fuel pins.
           Use <strong>Export All</strong> to back up or transfer data, and <strong>Import All</strong> to restore it.
@@ -4535,10 +4543,12 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
             <div><span style="font-size:20px;font-weight:800;color:var(--ink);">${totalPins}</span><div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;">Fuel Pin Sets</div></div>
           </div>
         </div>
+        </div>
       </div>
 
-      <div class="card">
-        <h2>App Info</h2>
+      <div class="card${isCollapsed('appinfo')?' is-col':''}">
+        <h2>${colToggleBtn('appinfo','App Info','v'+esc(APP_VERSION))}</h2>
+        <div class="colbody" data-colbody="appinfo" ${isCollapsed('appinfo')?'hidden':''}>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;">
           <div>
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:3px;">Last App Build</div>
@@ -4575,6 +4585,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
             ${(()=>{ const ts = localStorage.getItem('worklog:last_fb_sync'); return ts ? `<div style="font-size:12px;color:var(--muted);margin-top:6px;">Last synced: <strong style="color:var(--ink);">${new Date(ts).toLocaleString('en-CA',{timeZone:'America/Edmonton',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})}</strong> MST</div>` : '<div style="font-size:12px;color:var(--muted);margin-top:6px;">Not synced yet this session</div>'; })()}
             ${pending ? `<div style="font-size:12px;color:var(--rust);margin-top:6px;font-weight:600;">⏳ You have unsynced changes on this device — they'll upload automatically once connected.</div>` : ''}
           </div>
+        </div>
         </div>
       </div>`;
   }
