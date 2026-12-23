@@ -221,13 +221,13 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 .editbtn:active{ background:var(--press-moss); }
 
 .statusbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
-.statcard{flex:1;min-width:100px;background:var(--panel);border:2px solid var(--line);border-radius:4px;padding:12px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;user-select:none;}
+.statcard{flex:1;min-width:90px;background:var(--panel);border:2px solid var(--line);border-radius:4px;padding:6px 6px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;user-select:none;}
 .statcard *{pointer-events:none;}
 .statcard:hover{border-color:var(--ink);}
 .statcard.active-filter{border-color:var(--ink);background:var(--active-bg);}
-.stat-num{font-size:22px;font-weight:800;color:var(--ink);}
+.stat-num{font-size:17px;line-height:1.15;font-weight:800;color:var(--ink);}
 .stat-num.stat-warn{color:var(--rust);}
-.stat-lab{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-top:2px;}
+.stat-lab{font-size:9px;line-height:1.2;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:1px;}
 
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:4px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;}
 .toast.show{opacity:1;}
@@ -309,7 +309,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 
   .claimrow{flex-wrap:wrap;row-gap:8px;}
   .statusbar{gap:8px;}
-  .statcard{min-width:calc(33% - 6px);padding:10px;}
+  .statcard{min-width:calc(33% - 6px);padding:6px;}
   table{font-size:12px;}
   .tabs{flex-wrap:wrap;row-gap:8px;}
   .tab{font-size:11px;padding:10px 4px;letter-spacing:.02em;}
@@ -373,7 +373,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     const k = payFilter==='real_pending' ? 'realPay' : 'finalPaid';
     return (c[k]||'No') === 'Yes';
   }
-  let payCutoffDate = '';
   let payViewMode = 'list'; // 'detail' | 'list'
   let searchQuery = ''; // shared between View Logs and Pay Check - matches DH#/TMW#/ref# by partial substring
   let trashSubTab = 'auto';
@@ -1038,8 +1037,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-22 20:53';
-  const APP_VERSION = '11.5';
+  const BUILD_TIME_MST = '2026-12-23 02:22';
+  const APP_VERSION = '11.6';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -1090,7 +1089,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     if(syncLabel) syncLabel.textContent = headerSyncLabel();
     updateSyncNow();
   }
-  payCutoffDate = todayMST();
 
   // ---- form state ----
   let form = blankForm();
@@ -2774,7 +2772,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
           return (e.finalPaid||'No') !== 'Yes' || e.tmw.waitings.some(w=>(w.finalPaid||'No') !== 'Yes');
         });
       }
-      if(payCutoffDate) filtered = filtered.filter(e=> e.date <= payCutoffDate);
     }
 
     const lw = lastWorkedDayPay();
@@ -2825,11 +2822,6 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
       <label style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap;">🔍</label>
       <input id="search_query" type="text" inputmode="numeric" placeholder="DH Ref / TMW" value="${esc(searchQuery)}" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:3px;font-size:14px;background:var(--paper);color:var(--ink);font-family:inherit;min-height:38px;">
       ${searchQuery ? `<button id="search_clear" style="padding:8px 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;min-height:38px;">Clear</button>` : ''}
-    </div>
-    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px;background:var(--panel);border:1px solid var(--line);border-radius:4px;padding:10px 14px;${searchQuery?'opacity:.5;pointer-events:none;':''}">
-      <label style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap;">Show up to</label>
-      <input id="pcutoff_date" type="date" value="${payCutoffDate}" style="flex:1;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:3px;font-size:14px;background:var(--paper);color:var(--ink);font-family:inherit;min-height:38px;">
-      <button id="pcutoff_today" style="padding:8px 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;min-height:38px;">Today</button>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:16px;">
       <button id="pay_view_detail" style="flex:1;padding:9px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${payViewMode==='detail'?'var(--ink)':'var(--panel)'};color:${payViewMode==='detail'?'var(--paper)':'var(--ink)'};">Detail View</button>
@@ -3482,11 +3474,9 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
         };
       });
     } else if(view === 'paycheck'){
-      app.querySelector('#pfilter_all')?.addEventListener('click', ()=>{ payFilter='all'; payCutoffDate=todayMST(); render(); });
-      app.querySelector('#pfilter_real')?.addEventListener('click', ()=>{ payFilter = payFilter==='real_pending'?'all':'real_pending'; payCutoffDate=todayMST(); render(); });
-      app.querySelector('#pfilter_final')?.addEventListener('click', ()=>{ payFilter = payFilter==='final_pending'?'all':'final_pending'; payCutoffDate=todayMST(); render(); });
-      app.querySelector('#pcutoff_date')?.addEventListener('change', e=>{ payCutoffDate=e.target.value; render(); });
-      app.querySelector('#pcutoff_today')?.addEventListener('click', ()=>{ payCutoffDate=todayMST(); render(); });
+      app.querySelector('#pfilter_all')?.addEventListener('click', ()=>{ payFilter='all'; render(); });
+      app.querySelector('#pfilter_real')?.addEventListener('click', ()=>{ payFilter = payFilter==='real_pending'?'all':'real_pending'; render(); });
+      app.querySelector('#pfilter_final')?.addEventListener('click', ()=>{ payFilter = payFilter==='final_pending'?'all':'final_pending'; render(); });
       app.querySelector('#pay_view_detail')?.addEventListener('click', ()=>{ payViewMode='detail'; render(); });
       app.querySelector('#pay_view_list')?.addEventListener('click', ()=>{ payViewMode='list'; render(); });
       app.querySelector('#pw_this')?.addEventListener('click', ()=>{ payWeekTab='this'; render(); });
