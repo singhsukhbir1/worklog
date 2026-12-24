@@ -155,7 +155,27 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .colhd .coll{flex:none;}
 .colhd .cols{flex:1;min-width:0;text-align:right;font-size:12px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .colhd .colch{flex:none;color:var(--muted);transition:transform .15s;}
-.colhd[aria-expanded="false"] .colch{transform:rotate(-90deg);}
+.colhd .colch{font-size:20px;line-height:1;}
+.colhd[aria-expanded="true"] .colch{transform:rotate(90deg);}
+.pcbtn .pcch{transform:none!important;font-size:12px;}.pcbtn[aria-expanded="true"] .pcch{transform:rotate(180deg)!important;}
+.colbody{cursor:default;}
+.setgrp{background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.setgrp>.card{border:0;border-radius:0;margin:0;padding:0;background:transparent;border-top:1px solid var(--line);}
+.setgrp>.card:first-child{border-top:0;}
+.setgrp>.card>h2{margin:0;padding:0 14px;border:0;font-size:16px;font-weight:600;text-transform:none;letter-spacing:0;color:var(--ink);}
+.setgrp>.card>h2 .colhd{min-height:54px;gap:10px;}
+.setgrp .coll{display:flex;align-items:center;gap:12px;font-weight:600;}
+.setgrp .coll::before{content:'';width:30px;height:30px;border-radius:8px;flex:none;display:flex;align-items:center;justify-content:center;font-size:15px;line-height:1;background:rgba(122,118,106,.16);}
+.setgrp [data-collapse="account"] .coll::before{content:'\1F464';background:rgba(70,98,79,.18);}
+.setgrp [data-collapse="daysoff"] .coll::before{content:'\1F4C5';background:rgba(181,80,47,.16);}
+.setgrp [data-collapse="schedule"] .coll::before{content:'\1F5D3';background:rgba(70,110,170,.18);}
+.setgrp .colhd.ua .coll::before{content:'\1F510';background:rgba(140,90,170,.18);}
+.setgrp [data-collapse="useraccess"] .coll::before{content:'\1F510';background:rgba(140,90,170,.18);}
+.setgrp [data-collapse="exportall"] .coll::before{content:'\21C5';background:rgba(190,150,40,.20);font-weight:700;}
+.setgrp [data-collapse="appinfo"] .coll::before{content:'\24D8';}
+.setgrp>.card>h2 .cols{font-size:13px;font-weight:400;color:var(--muted);}
+.setgrp>.card>.colbody{padding:2px 14px 16px;}
+
 .card.is-col>h2{border-bottom:0;margin-bottom:0;padding-bottom:0;}
 .colbody[hidden]{display:none;}
 .colpanel-h{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
@@ -391,7 +411,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   function isCollapsed(id){ if(collapsedUI[id]===undefined) return id!=='paycard'; return collapsedUI[id] !== false; }
   function colToggleBtn(id, label, summary, labelClass){
     const c = isCollapsed(id);
-    return `<button type="button" class="colhd" data-collapse="${id}" aria-expanded="${c?'false':'true'}"><span class="coll ${labelClass||''}">${label}</span><span class="cols">${summary||''}</span><span class="colch" aria-hidden="true">\u25BE</span></button>`;
+    return `<button type="button" class="colhd" data-collapse="${id}" aria-expanded="${c?'false':'true'}"><span class="coll ${labelClass||''}">${label}</span><span class="cols">${summary||''}</span><span class="colch" aria-hidden="true">\u203A</span></button>`;
   }
   function bindCollapsers(){
     app.querySelectorAll('[data-collapse]').forEach(btn=>{
@@ -1037,8 +1057,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-23 02:22';
-  const APP_VERSION = '11.6';
+  const BUILD_TIME_MST = '2026-12-23 19:38';
+  const APP_VERSION = '11.8';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -1879,7 +1899,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     const list = daysOff.filter(x=>String(x.date).slice(0,4)===yr).sort((a,b)=>b.date.localeCompare(a.date));
     const c = dayOffCounts(yr);
     const dc = isCollapsed('daysoff');
-    let h = `<div class="card${dc?' is-col':''}"><h2>${colToggleBtn('daysoff','Days Off', `${c.total} in ${yr}${c.total?` \u00b7 ${c.sick} sick \u00b7 ${c.pers} personal`:''}`)}</h2><div class="colbody" data-colbody="daysoff" ${dc?'hidden':''}>`;
+    let h = `<div class="card${dc?' is-col':''}"><h2>${colToggleBtn('daysoff','Days off', `${c.total} in ${yr}`)}</h2><div class="colbody" data-colbody="daysoff" ${dc?'hidden':''}>`;
     if(years.length > 1) h += `<div class="dyrs">${years.map(y=>`<button type="button" class="typebtn ${y===yr?'active':''}" data-do-year="${esc(y)}">${esc(y)}</button>`).join('')}</div>`;
     h += `<div class="dstat"><div><b>${c.total}</b><span>Total</span></div><div class="s"><b>${c.sick}</b><span>Sick</span></div><div class="p"><b>${c.pers}</b><span>Personal</span></div></div>`;
     h += `<div style="font-size:11px;color:var(--muted);margin-bottom:6px;">${yr===cur ? 'Resets to 0 on Jan 1. Past years stay saved.' : 'Year ended Dec 31, '+yr+' \u00b7 final count'}</div>`;
@@ -2785,18 +2805,18 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     const dayBody = (!lw || (lw.sched && !lw.week.days.some(d=>!d.off))) ? '' : `<div style="display:grid;grid-template-columns:1fr 1fr;gap:0 26px;margin-top:8px;padding-top:6px;border-top:1px solid var(--line);font-size:12px;font-variant-numeric:tabular-nums;">
         ${lw.week.days.filter(d=>!(lw.sched && d.off)).map(d=>`<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);${d.date===lw.date?'font-weight:800;color:var(--ink);':'color:var(--muted);'}"><span style="white-space:nowrap;">${esc(new Date(d.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'}))}${d.extra ? ' <span style="color:var(--danger);font-weight:800;font-size:10px;">Extra</span>' : ''}</span><span style="white-space:nowrap;text-align:right;">${d.off ? (lw.sched ? (d.when==='future' ? 'upcoming' : d.when==='today' ? 'today' : 'no log') : 'off') : fmtMoney(d.total)}</span></div>`).join('')}
       </div>`;
-    const lwHtml = lw ? `<div style="background:linear-gradient(135deg,rgba(70,98,79,.16),rgba(181,80,47,.14)),var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px;">
+    const lwHtml = lw ? `<div id="paycard_wrap" style="background:linear-gradient(135deg,rgba(70,98,79,.16),rgba(181,80,47,.14)),var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 14px 4px;margin-bottom:12px;cursor:pointer;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
         <div>
-          <div style="font-size:11px;color:var(--muted);">${esc(new Date(lw.date+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</div>
-          <div style="font-size:26px;font-weight:800;color:var(--moss);line-height:1.15;">${fmtMoney(lw.total)}</div>
+          <div style="font-size:10.5px;color:var(--muted);">${esc(new Date(lw.date+'T00:00:00').toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'}))}</div>
+          <div style="font-size:24px;font-weight:800;color:var(--moss);line-height:1.1;">${fmtMoney(lw.total)}</div>
         </div>
-        <div style="background:var(--panel);border-radius:10px;padding:6px 12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.15);">
-          <div style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);">${weekLabel}</div>
-          <div style="font-size:18px;font-weight:800;color:var(--moss);">${fmtMoney(lw.week.total)}</div>
+        <div style="background:var(--panel);border-radius:10px;padding:4px 10px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.15);">
+          <div style="font-size:9px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);">${weekLabel}</div>
+          <div style="font-size:16px;font-weight:800;color:var(--moss);">${fmtMoney(lw.week.total)}</div>
         </div>
       </div>
-${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border-top:1px solid var(--line);padding-top:4px;">${colToggleBtn('paycard','Week details','')}</div><div class="colbody" data-colbody="paycard" ${c?'hidden':''}>`;})()}
+${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colhd pcbtn" data-collapse="paycard" aria-expanded="${c?'false':'true'}" aria-label="Week details" style="justify-content:center;min-height:20px;height:20px;"><span class="colch pcch" aria-hidden="true">\u25BE</span></button><div class="colbody" data-colbody="paycard" ${c?'hidden':''}>`;})()}
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">Trips ${fmtMoney(lw.tripPay).replace('.00','')} &middot; Night ${fmtMoney(lw.nightPay).replace('.00','')} &middot; Other ${fmtMoney(lw.otherPay).replace('.00','')}</div>
       ${schedTabs}
       ${dayBody}
@@ -3482,6 +3502,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
       app.querySelector('#pw_this')?.addEventListener('click', ()=>{ payWeekTab='this'; render(); });
       app.querySelector('#pw_last')?.addEventListener('click', ()=>{ payWeekTab='last'; render(); });
       bindCollapsers();
+      app.querySelector('#paycard_wrap')?.addEventListener('click', ev=>{ if(ev.target.closest('.colbody,button,a,select,input')) return; app.querySelector('[data-collapse="paycard"]')?.click(); });
 
       app.querySelectorAll('[data-pay]').forEach(sel=>{
         sel.onchange = e=>{
@@ -4290,7 +4311,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
   function renderScheduleCard(){
     const today = todayMST();
     const sc = isCollapsed('schedule');
-    let h = `<div class="card${sc?' is-col':''}"><h2>${colToggleBtn('schedule','Work Schedule', (()=>{ const a=schedules.find(x=>x.active)||schedules[0]; const t=a&&schedType(a.type); return a?esc(t?t.label:'Set'):'Not set'; })())}</h2><div class="colbody" data-colbody="schedule" ${sc?'hidden':''}>
+    let h = `<div class="card${sc?' is-col':''}"><h2>${colToggleBtn('schedule','Work schedule', (()=>{ const a=schedules.find(x=>x.active)||schedules[0]; const t=a&&schedType(a.type); return a?esc(t?t.label:'Set'):'Not set'; })())}</h2><div class="colbody" data-colbody="schedule" ${sc?'hidden':''}>
       <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5;">Fixed repeating schedules are saved to your account (<strong>${esc(currentUser.userId)}</strong>) and sync across your devices.</p>`;
     schedules.forEach(s=>{
       const t = schedType(s.type); if(!t) return;
@@ -4414,11 +4435,11 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
   function renderUserAccessCard(){
     if(!isAdmin()) return '';
     if(!firebaseReady){
-      return `<div class="card"><h2>User Access Control</h2><p style="font-size:13px;color:var(--muted);">Connect to the server to manage user access.</p></div>`;
+      return `<div class="card"><h2><span class="colhd ua" style="cursor:default;"><span class="coll">User access</span><span class="cols">Offline</span></span></h2><div class="colbody"><p style="font-size:13px;color:var(--muted);margin:0;">Connect to the server to manage user access.</p></div></div>`;
     }
     if(userAccessList === null){
       if(!userAccessLoading) loadUserAccessList();
-      return `<div class="card"><h2>User Access Control</h2><p style="font-size:13px;color:var(--muted);">Loading registered users&hellip;</p></div>`;
+      return `<div class="card"><h2><span class="colhd ua" style="cursor:default;"><span class="coll">User access</span><span class="cols">Loading\u2026</span></span></h2><div class="colbody"><p style="font-size:13px;color:var(--muted);margin:0;">Loading registered users&hellip;</p></div></div>`;
     }
     let rows = '';
     userAccessList.forEach(u=>{
@@ -4457,7 +4478,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
     const uc = isCollapsed('useraccess');
     const nUsers = userAccessList.filter(u=>!ADMIN_USER_IDS.includes(String(u.userId).toLowerCase())).length;
     return `<div class="card${uc?' is-col':''}">
-      <h2>${colToggleBtn('useraccess','User Access Control', `${nUsers} user${nUsers===1?'':'s'}`)}</h2>
+      <h2>${colToggleBtn('useraccess','User access', `${nUsers} user${nUsers===1?'':'s'}`)}</h2>
       <div class="colbody" data-colbody="useraccess" ${uc?'hidden':''}>
       <p style="font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.5;">Visible only to admin accounts. Uncheck a box to hide that tab for a user — takes effect the next time they open the app.</p>
       ${rows}
@@ -4478,7 +4499,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
       ? `Your entries, site rates, and fuel pins are backed up to your account (<strong>${esc(currentUser.userId)}</strong>) on the Google server in real time as you save changes.${isAdmin() ? ' As admin, your site rate and fuel pin edits are also published to the shared list every other user sees.' : ' Site rates and fuel pins also include a shared baseline kept up to date by the admin account.'}`
       : 'No connection to the Google server right now — changes are saved on this device and will sync once you\'re back online.';
 
-    return `
+    return `<div class="setgrp">
       <div class="card${isCollapsed('account')?' is-col':''}">
         <h2>${colToggleBtn('account','Account', esc(currentUser.displayName||currentUser.userId||''))}</h2>
         <div class="colbody" data-colbody="account" ${isCollapsed('account')?'hidden':''}>
@@ -4496,7 +4517,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
       ${renderUserAccessCard()}
 
       <div class="card${isCollapsed('exportall')?' is-col':''}">
-        <h2>${colToggleBtn('exportall','Export &amp; Import All Data','CSV')}</h2>
+        <h2>${colToggleBtn('exportall','Export &amp; import','CSV')}</h2>
         <div class="colbody" data-colbody="exportall" ${isCollapsed('exportall')?'hidden':''}>
         <p style="font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5;">
           A single CSV file covers all sections: work log entries, site rates, and fuel pins.
@@ -4537,7 +4558,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
       </div>
 
       <div class="card${isCollapsed('appinfo')?' is-col':''}">
-        <h2>${colToggleBtn('appinfo','App Info','v'+esc(APP_VERSION))}</h2>
+        <h2>${colToggleBtn('appinfo','App info','v'+esc(APP_VERSION))}</h2>
         <div class="colbody" data-colbody="appinfo" ${isCollapsed('appinfo')?'hidden':''}>
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;">
           <div>
@@ -4577,6 +4598,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<div style="margin-top:8px;border
           </div>
         </div>
         </div>
+      </div>
       </div>`;
   }
 
