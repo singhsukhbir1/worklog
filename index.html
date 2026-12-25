@@ -171,8 +171,13 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .setgrp [data-collapse="schedule"] .coll::before{content:'\1F5D3';background:rgba(70,110,170,.18);}
 .setgrp .colhd.ua .coll::before{content:'\1F510';background:rgba(140,90,170,.18);}
 .setgrp [data-collapse="useraccess"] .coll::before{content:'\1F510';background:rgba(140,90,170,.18);}
-.setgrp [data-collapse="exportall"] .coll::before{content:'\21C5';background:rgba(190,150,40,.20);font-weight:700;}
+.setgrp [data-collapse="exportall"] .coll::before{content:'\1F4C4';background:rgba(190,150,40,.20);font-weight:700;}
 .setgrp [data-collapse="appinfo"] .coll::before{content:'\24D8';}
+.profcard{display:flex;align-items:center;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;}
+.pav{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none;}
+.pinfo{min-width:0;flex:1;}.pinfo b{display:block;font-size:17px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.pinfo small{font-size:12px;color:var(--muted);}
+.pedit{flex:none;border:0;border-radius:99px;background:var(--line);color:var(--ink);font:inherit;font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer;}
+.setlbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:4px 4px 7px;}
 .setgrp>.card>h2 .cols{font-size:13px;font-weight:400;color:var(--muted);}
 .setgrp>.card>.colbody{padding:2px 14px 16px;}
 
@@ -1057,8 +1062,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-23 19:38';
-  const APP_VERSION = '11.8';
+  const BUILD_TIME_MST = '2026-12-25 17:36';
+  const APP_VERSION = '12.0';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -3743,6 +3748,8 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
 
       const exportAllBtn = $('#export_all');
       if(exportAllBtn) exportAllBtn.onclick = exportAll;
+      const exportPdfBtn = $('#export_pdf');
+      if(exportPdfBtn) exportPdfBtn.onclick = exportPDF;
       const importAllFile = $('#import_all_file');
       if(importAllFile) importAllFile.onchange = e=>{ const f=e.target.files[0]; if(f) importAll(f); e.target.value=''; };
 
@@ -4499,25 +4506,25 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       ? `Your entries, site rates, and fuel pins are backed up to your account (<strong>${esc(currentUser.userId)}</strong>) on the Google server in real time as you save changes.${isAdmin() ? ' As admin, your site rate and fuel pin edits are also published to the shared list every other user sees.' : ' Site rates and fuel pins also include a shared baseline kept up to date by the admin account.'}`
       : 'No connection to the Google server right now — changes are saved on this device and will sync once you\'re back online.';
 
-    return `<div class="setgrp">
-      <div class="card${isCollapsed('account')?' is-col':''}">
-        <h2>${colToggleBtn('account','Account', esc(currentUser.displayName||currentUser.userId||''))}</h2>
-        <div class="colbody" data-colbody="account" ${isCollapsed('account')?'hidden':''}>
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
-          <div style="min-width:0;"><div style="font-size:14px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">👤 ${esc(currentUser.displayName)}</div>
-          <div style="font-size:12px;color:var(--muted);margin-top:2px;">Name, PIN and sign out</div></div>
-          <button class="btn primary" id="btn_profile" style="flex:none;padding:10px 18px;">Profile</button>
-        </div>
-        </div>
+    const isAdm = isAdmin();
+    const nm = String(currentUser.displayName||currentUser.userId||'?');
+    return `<div class="profcard">
+        <div class="pav">${esc(nm.trim().charAt(0).toUpperCase()||'?')}</div>
+        <div class="pinfo"><b>${esc(nm)}</b><small>${totalEntries} entries \u00B7 ${isAdm?'Admin':'User'}</small></div>
+        <button class="pedit" id="btn_profile" type="button">Profile</button>
       </div>
 
+      <div class="setlbl">My work</div>
+      <div class="setgrp">
       ${renderDaysOffCard()}
       ${renderScheduleCard()}
+      </div>
 
-      ${renderUserAccessCard()}
+      <div class="setlbl">Reports &amp; backup</div>
+      <div class="setgrp">
 
       <div class="card${isCollapsed('exportall')?' is-col':''}">
-        <h2>${colToggleBtn('exportall','Export &amp; import','CSV')}</h2>
+        <h2>${colToggleBtn('exportall','PDF &amp; CSV export','PDF \u00B7 CSV')}</h2>
         <div class="colbody" data-colbody="exportall" ${isCollapsed('exportall')?'hidden':''}>
         <p style="font-size:13px;color:var(--muted);margin:0 0 16px;line-height:1.5;">
           A single CSV file covers all sections: work log entries, site rates, and fuel pins.
@@ -4529,6 +4536,21 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
             Import All
             <input type="file" accept=".csv,text/csv" id="import_all_file" style="display:none;">
           </label>
+        </div>
+        <div style="border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:20px;background:var(--paper);">
+          <div style="font-size:14px;font-weight:800;color:var(--ink);">📄 Export PDF</div>
+          <div style="font-size:12px;color:var(--muted);margin:3px 0 12px;line-height:1.5;">TMW: date, truck, TMW #, site, split load, start, end, claimed, ref #, waiting type. Deadhead: DH #, start, end, claimed, date, type.</div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <label style="flex:1;min-width:130px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">From<input type="date" id="pdf_from" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:4px;font-size:14px;background:var(--card,var(--paper));color:var(--ink);"></label>
+            <label style="flex:1;min-width:130px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">To<input type="date" id="pdf_to" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:4px;font-size:14px;background:var(--card,var(--paper));color:var(--ink);"></label>
+          </div>
+          <div style="display:flex;gap:18px;margin:12px 0;font-size:14px;color:var(--ink);flex-wrap:wrap;">
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="pdf_tmw" checked> TMW</label>
+            <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="pdf_dh" checked> Deadhead</label>
+          </div>
+          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Leave dates empty to include everything.</div>
+          <button class="btn primary" id="export_pdf" style="width:100%;">Export PDF</button>
+          <div id="pdf_msg" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
         </div>
         <div style="display:flex;flex-direction:column;gap:10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:4px;">
@@ -4557,6 +4579,11 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         </div>
       </div>
 
+      </div>
+
+      <div class="setlbl">${isAdm?'Admin &amp; app':'App'}</div>
+      <div class="setgrp">
+      ${renderUserAccessCard()}
       <div class="card${isCollapsed('appinfo')?' is-col':''}">
         <h2>${colToggleBtn('appinfo','App info','v'+esc(APP_VERSION))}</h2>
         <div class="colbody" data-colbody="appinfo" ${isCollapsed('appinfo')?'hidden':''}>
@@ -4600,6 +4627,107 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         </div>
       </div>
       </div>`;
+  }
+
+  // ===== PDF export (TMW + Deadhead details only) =====
+  function pdfRows(from, to, wantTmw, wantDh){
+    const inR = e => (!from || e.date >= from) && (!to || e.date <= to);
+    const list = [...entries].filter(inR).sort((a,b)=> a.date.localeCompare(b.date) || (a.created||0) - (b.created||0));
+    const tmw = [], dh = []; let claimed = 0;
+    const t = v => String(v == null ? '' : v).replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/[\u2013\u2014]/g,'-').replace(/[^\x20-\x7E\u00A0-\u00FF]/g,'?').trim();
+    list.forEach(e=>{
+      if(e.type === 'DH'){
+        if(!wantDh) return;
+        const d = e.dh || {};
+        dh.push([e.date, t(d.number), t(d.reason), t(d.start), t(d.end), t(d.claimed)]);
+        claimed += parseFloat(d.claimed) || 0;
+        (d.demurrages||[]).forEach(m=>{
+          dh.push([e.date, t(d.number), 'Demurrage · ' + t(m.reason), t(m.start), t(m.end), t(m.claimed)]);
+          claimed += parseFloat(m.claimed) || 0;
+        });
+      } else {
+        if(!wantTmw) return;
+        const m = e.tmw || {}, ws = m.waitings || [];
+        const sp = m.split === true ? 'Split' : '';
+        if(!ws.length) tmw.push([e.date, t(e.truck), t(m.number), t(m.site), sp, '', '', '', '', '']);
+        else ws.forEach(w=> tmw.push([e.date, t(e.truck), t(m.number), t(m.site), sp, t(w.start), t(w.end), t(w.claimed), t(w.ref), t(w.kind)]));
+      }
+    });
+    return { tmw, dh, claimed };
+  }
+  function loadScriptOnce(url){
+    return new Promise((res, rej)=>{
+      if(document.querySelector('script[data-lib="'+url+'"]')) return res();
+      const sc = document.createElement('script'); sc.src = url; sc.async = true; sc.dataset.lib = url;
+      sc.onload = ()=>res(); sc.onerror = ()=>rej(new Error('load failed: '+url));
+      document.head.appendChild(sc);
+    });
+  }
+  async function ensurePdfLibs(){
+    if(!(window.jspdf && window.jspdf.jsPDF)) await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js');
+    if(!(window.jspdf && window.jspdf.jsPDF && window.jspdf.jsPDF.API && window.jspdf.jsPDF.API.autoTable)) await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js');
+  }
+  const TMW_HEAD = ['Date','Truck','TMW #','Site','Split load','Start','End','Claimed','Ref #','Waiting type'];
+  const DH_HEAD = ['Date','DH #','Type','Start','End','Claimed'];
+  function pdfPrintFallback(title, sub, r){
+    const tb = (head, rows) => '<table><thead><tr>' + head.map(h=>'<th>'+esc(h)+'</th>').join('') + '</tr></thead><tbody>' +
+      rows.map(x=>'<tr>' + x.map(c=>'<td>'+esc(c)+'</td>').join('') + '</tr>').join('') + '</tbody></table>';
+    let h = '<!doctype html><meta charset="utf-8"><title>'+esc(title)+'</title><style>@page{size:landscape;margin:12mm}body{font:12px Arial,sans-serif;color:#111}h1{font-size:18px;margin:0}h2{font-size:14px;margin:18px 0 6px}p{margin:2px 0;color:#555}table{border-collapse:collapse;width:100%}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee}</style><h1>'+esc(title)+'</h1><p>'+esc(sub)+'</p>';
+    if(r.tmw.length) h += '<h2>TMW ('+r.tmw.length+' rows)</h2>' + tb(TMW_HEAD, r.tmw);
+    if(r.dh.length) h += '<h2>Deadhead ('+r.dh.length+' rows · claimed '+r.claimed.toFixed(2)+')</h2>' + tb(DH_HEAD, r.dh);
+    const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;';
+    document.body.appendChild(f); f.contentDocument.open(); f.contentDocument.write(h); f.contentDocument.close();
+    setTimeout(()=>{ try{ f.contentWindow.focus(); f.contentWindow.print(); }catch(e){} setTimeout(()=>f.remove(), 60000); }, 300);
+  }
+  async function exportPDF(){
+    const msg = document.querySelector('#pdf_msg'), btn = document.querySelector('#export_pdf');
+    const from = (document.querySelector('#pdf_from')||{}).value || '', to = (document.querySelector('#pdf_to')||{}).value || '';
+    const wantTmw = !!(document.querySelector('#pdf_tmw')||{}).checked, wantDh = !!(document.querySelector('#pdf_dh')||{}).checked;
+    const say = x => { if(msg) msg.textContent = x; };
+    if(!wantTmw && !wantDh){ say('Tick TMW and/or Deadhead.'); return; }
+    if(from && to && from > to){ say('"From" date is after "To" date.'); return; }
+    const r = pdfRows(from, to, wantTmw, wantDh);
+    if(!r.tmw.length && !r.dh.length){ say('No entries found for that selection.'); return; }
+    const title = 'Daily Work Log';
+    const sub = (currentUser && currentUser.displayName ? currentUser.displayName + ' · ' : '') +
+      (from || to ? (from || 'start') + ' to ' + (to || 'today') : 'All dates') +
+      ' · ' + [wantTmw?'TMW':'', wantDh?'Deadhead':''].filter(Boolean).join(' + ') +
+      ' · created ' + (()=>{const n=new Date(),z=v=>String(v).padStart(2,'0');return n.getFullYear()+'-'+z(n.getMonth()+1)+'-'+z(n.getDate());})();
+    if(btn) btn.disabled = true; say('Making PDF…');
+    try{
+      await ensurePdfLibs();
+      const doc = new window.jspdf.jsPDF({ orientation:'landscape', unit:'pt', format:'a4' });
+      const W = doc.internal.pageSize.getWidth();
+      doc.setFontSize(18); doc.text(title, 40, 42);
+      doc.setFontSize(10); doc.setTextColor(90); doc.text(sub, 40, 58); doc.setTextColor(0);
+      let y = 76;
+      const opts = { theme:'grid', styles:{ fontSize:9, cellPadding:4 }, headStyles:{ fillColor:[40,40,40], textColor:255 }, alternateRowStyles:{ fillColor:[245,245,245] }, margin:{ left:40, right:40, bottom:36 } };
+      if(r.tmw.length){
+        doc.setFontSize(13); doc.text('TMW  (' + r.tmw.length + ' rows)', 40, y + 8);
+        doc.autoTable(Object.assign({ startY: y + 16, head:[TMW_HEAD], body:r.tmw }, opts));
+        y = doc.lastAutoTable.finalY + 28;
+      }
+      if(r.dh.length){
+        if(y > doc.internal.pageSize.getHeight() - 120){ doc.addPage(); y = 40; }
+        doc.setFontSize(13); doc.text('Deadhead  (' + r.dh.length + ' rows · total claimed ' + r.claimed.toFixed(2) + ')', 40, y + 8);
+        doc.autoTable(Object.assign({ startY: y + 16, head:[DH_HEAD], body:r.dh }, opts));
+      }
+      const n = doc.getNumberOfPages();
+      for(let i=1;i<=n;i++){ doc.setPage(i); doc.setFontSize(8); doc.setTextColor(120); doc.text('Page ' + i + ' of ' + n, W - 40, doc.internal.pageSize.getHeight() - 16, { align:'right' }); }
+      const nm = 'worklog_' + (from || 'all') + (to ? '_to_' + to : '') + '.pdf';
+      let shared = false;
+      if(/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) && navigator.canShare && window.File){
+        try{
+          const file = new File([doc.output('blob')], nm, { type:'application/pdf' });
+          if(navigator.canShare({ files:[file] })){ await navigator.share({ files:[file], title:nm }); shared = true; }
+        }catch(e){ if(e && e.name === 'AbortError'){ say('Cancelled.'); return; } }
+      }
+      if(!shared) doc.save(nm);
+      say('Saved ' + nm + ' (' + (r.tmw.length + r.dh.length) + ' rows).');
+    }catch(err){
+      say('Could not load the PDF tool (offline?). Opening the print dialog instead — choose "Save as PDF".');
+      pdfPrintFallback(title, sub, r);
+    }finally{ if(btn) btn.disabled = false; }
   }
 
   function exportAll(){
