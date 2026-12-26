@@ -53,6 +53,7 @@ try {
   --row-real:#a8d9dc; --row-real-bd:#8fc4c7; --row-final:#dca8d9; --row-final-bd:#c491c1;
   --press-rust:#f3ddd0; --press-moss:#dbe9dc; --card-alt:#f4f2ea; --stripe:#ffffff; --active-bg:#f0ede4;
   --danger:#c62828; --blue:#3a5fa8; --on-accent:#ffffff; --scrim:rgba(28,43,45,.55);
+  --fill:#1c2b2d; --on-fill:#f6f4ee; --rule:#1c2b2d;
   font-family:'IBM Plex Sans',system-ui,sans-serif;
 }
 /* Two themes: Day (default) and Night. Night is a real dark palette (no page filter): every colour below
@@ -60,25 +61,40 @@ try {
    scrollbars) are told to render dark via color-scheme. */
 html[data-theme="dark"]{
   color-scheme:dark;
-  --page-bg:#121214 !important; /* custom Day background is ignored in Night */
-  --ink:#f1eee4; --paper:#242428; --panel:#1b1b1f; --line:#3b3b41;
-  --rust:#ff9a78; --moss:#93cfa5; --amber:#f2b955; --muted:#b4b0a4;
-  --tint-rust:#3a2622; --tint-moss:#1f2f25; --tint-amber:#33290f; --tint-blue:#1d2740; --tint-split:#3a2e14; --tint-note:#352f17; --tint-warn:#3a3212; --tint-off:#3b1f1e;
-  --bd-rust:#5a3a31; --bd-moss:#34503f; --bd-note:#5a4d22; --bd-off:#6a3a38;
-  --row-real:#12383c; --row-real-bd:#1f5a60; --row-final:#3b2a3a; --row-final-bd:#5a3f58;
-  --press-rust:#4a302a; --press-moss:#2a4132; --card-alt:#202024; --stripe:#1f1f23; --active-bg:#2c2c32;
-  --danger:#ff8a80; --blue:#8fb2f0; --on-accent:#17171a; --scrim:rgba(0,0,0,.7);
-  background:#121214;
+  --page-bg:#1A1918 !important; /* custom Day background is ignored in Night */
+  --ink:#F0EFEC; --paper:#22211F; --panel:#262522; --line:#35332F;
+  --rust:#F0997B; --moss:#9CCFA8; --amber:#E8B960; --muted:#A6A39D;
+  --tint-rust:#3A2B27; --tint-moss:#252E27; --tint-amber:#352E21; --tint-blue:#232A38; --tint-split:#372F21; --tint-note:#342F22; --tint-warn:#37321F; --tint-off:#3A2828;
+  --bd-rust:#57403A; --bd-moss:#3A4D40; --bd-note:#574D2B; --bd-off:#6A403F;
+  --row-real:#1D3A40; --row-real-bd:#3E7C88; --row-final:#372C4D; --row-final-bd:#7A60B0;
+  --press-rust:#46322C; --press-moss:#2D3F33; --card-alt:#201F1D; --stripe:#1F1E1C; --active-bg:#2C2A27;
+  --danger:#F28B82; --blue:#9DB8E8; --on-accent:#0F2B31; --scrim:rgba(10,9,8,.72);
+  --fill:#5FA3B0; --on-fill:#0F2B31; --rule:#35332F;
+  background:#1A1918;
 }
-html[data-theme="dark"] .auth-wrap{background:#0d0d0f !important;} /* login backdrop: near-black in Night */
-html[data-theme="dark"] .toast{background:#38383f;color:#f1eee4;border:1px solid #4d4d56;box-shadow:0 6px 20px rgba(0,0,0,.55);} /* Night toast: raised grey card, amber UNDO stays readable */
-html[data-theme="dark"] .sel_cb{ outline:2px solid #f1eee4; outline-offset:-1px; border-radius:4px; } /* visible outline for DEL Mode checkboxes */
-html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#8f8b80;}
+html[data-theme="dark"] .auth-wrap{background:#111110 !important;} /* login backdrop: near-black in Night */
+html[data-theme="dark"] .toast{background:#2C2A27;color:#F0EFEC;border:1px solid #3F3C37;box-shadow:0 6px 20px rgba(0,0,0,.55);} /* Night toast: raised grey card, amber UNDO stays readable */
+html[data-theme="dark"] .hdr{background:#111110;margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px;border-bottom:1px solid var(--rule);}
+@media (max-width:480px){html[data-theme="dark"] .hdr{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px;}}
+html[data-theme="dark"] .logrow.paid-real{box-shadow:inset 3px 0 0 var(--row-real-bd);}
+html[data-theme="dark"] .logrow.paid-final{box-shadow:inset 3px 0 0 var(--row-final-bd);}
+html[data-theme="dark"] .tab.active{background:#2C2A27;color:#F0EFEC;border-color:#5FA3B0;}
+html[data-theme="dark"] .card{border-radius:18px;}
+html[data-theme="dark"] .statcard.active-filter{border-color:var(--fill);}
+html[data-theme="dark"] .tab,html[data-theme="dark"] .btn,html[data-theme="dark"] .card,html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{transition:background-color .18s ease,border-color .18s ease,color .18s ease,box-shadow .18s ease;}
+html[data-theme="dark"] input:focus,html[data-theme="dark"] select:focus,html[data-theme="dark"] textarea:focus{outline:none;border-color:#4A4741;box-shadow:0 0 0 3px rgba(95,163,176,.22);}
+@media (hover:hover){
+  html[data-theme="dark"] .tab:not(.active):hover,html[data-theme="dark"] .btn:not(.primary):hover,html[data-theme="dark"] .dobtn:hover,html[data-theme="dark"] .pedit:hover{background:#2C2A27;}
+  html[data-theme="dark"] .btn.primary:hover,html[data-theme="dark"] .tab.active:hover{filter:brightness(1.07);}
+}
+html[data-theme="dark"] .tab,html[data-theme="dark"] .btn{border-radius:12px;}
+html[data-theme="dark"] .sel_cb{ outline:2px solid #A6A39D; outline-offset:-1px; border-radius:4px; } /* visible outline for DEL Mode checkboxes */
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#85827C;}
 *{box-sizing:border-box;}
 body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-text-size-adjust:100%;transition:background-color .2s,color .2s;}
 #app{max-width:880px;margin:0 auto;padding:calc(20px + env(safe-area-inset-top)) 16px calc(80px + env(safe-area-inset-bottom));}
 
-.hdr{border-bottom:3px solid var(--ink);padding-bottom:8px;margin-bottom:16px;position:sticky;top:0;z-index:30;background:var(--paper);
+.hdr{border-bottom:3px solid var(--rule);padding-bottom:8px;margin-bottom:16px;position:sticky;top:0;z-index:30;background:var(--paper);
   /* extend the header up under the status bar/notch (negative margin) and push its content back down (padding),
      so it looks identical at rest, and while stuck the background covers the notch area without any extra gap */
   padding-top:calc(env(safe-area-inset-top) + 6px);margin-top:calc(-1 * (env(safe-area-inset-top) + 6px));}
@@ -103,8 +119,8 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .hdr-status button{font-size:10px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:4px;padding:4px 7px;cursor:pointer;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex-shrink:0;}
 
 .tabs{display:flex;gap:8px;margin-bottom:18px;}
-.tab{flex:1;padding:13px 10px;text-align:center;border:2px solid var(--ink);background:var(--panel);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:13px;cursor:pointer;min-height:44px;}
-.tab.active{background:var(--ink);color:var(--paper);}
+.tab{flex:1;padding:13px 10px;text-align:center;border:2px solid var(--rule);background:var(--panel);font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:13px;cursor:pointer;min-height:44px;}
+.tab.active{background:var(--fill);color:var(--on-fill);}
 .tabs .tab.haspins{padding-top:4px;padding-bottom:4px;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.15;}
 .tab .tabpins{display:block;font-size:11px;font-weight:800;letter-spacing:.02em;margin-top:1px;line-height:1.1;opacity:.85;text-transform:none;white-space:nowrap;font-variant-numeric:tabular-nums;}
 
@@ -141,7 +157,7 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .typebtn.sick.active{border-color:var(--rust);color:var(--rust);background:var(--tint-rust);}
 .typebtn.pers.active{border-color:var(--moss);color:var(--moss);background:var(--tint-moss);}
 .h2row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.dobtn{font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border:2px solid var(--ink);background:var(--paper);color:var(--ink);border-radius:3px;cursor:pointer;min-height:36px;}
+.dobtn{font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border:2px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:3px;cursor:pointer;min-height:36px;}
 .dopick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
 .dosum{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);background:var(--paper);border-radius:4px;font-size:13px;color:var(--ink);line-height:1.45;}
 .dosum .m{color:var(--muted);font-size:12px;margin-top:3px;}
@@ -174,7 +190,7 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .setgrp [data-collapse="exportall"] .coll::before{content:'\1F4C4';background:rgba(190,150,40,.20);font-weight:700;}
 .setgrp [data-collapse="appinfo"] .coll::before{content:'\24D8';}
 .profcard{display:flex;align-items:center;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;}
-.pav{width:44px;height:44px;border-radius:50%;background:var(--ink);color:var(--paper);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none;}
+.pav{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--on-fill);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none;}
 .pinfo{min-width:0;flex:1;}.pinfo b{display:block;font-size:17px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}.pinfo small{font-size:12px;color:var(--muted);}
 .pedit{flex:none;border:0;border-radius:99px;background:var(--line);color:var(--ink);font:inherit;font-size:12px;font-weight:700;padding:7px 14px;cursor:pointer;}
 .setlbl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:4px 4px 7px;}
@@ -186,7 +202,7 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .colpanel-h{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);}
 .dyrs{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;}
 .dyrs .typebtn{flex:1;min-width:64px;padding:9px 4px;font-size:12px;}
-.dyrs .typebtn.active{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.dyrs .typebtn.active{background:var(--fill);color:var(--on-fill);border-color:var(--fill);}
 .dyrow{display:flex;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid var(--line);}
 .dyrow .dd{flex:1;font-weight:800;font-size:14px;color:var(--ink);}
 .dtag{font-size:11px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:4px 8px;border-radius:3px;border:1px solid;white-space:nowrap;}
@@ -201,18 +217,18 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 
 .yn{display:flex;gap:10px;}
 .yn button{flex:1;padding:12px;border:1px solid var(--line);background:var(--paper);border-radius:3px;cursor:pointer;font-weight:600;font-size:14px;min-height:44px;}
-.yn button.sel{background:var(--ink);color:var(--paper);border-color:var(--ink);}
+.yn button.sel{background:var(--fill);color:var(--on-fill);border-color:var(--fill);}
 
 .btnrow{display:flex;gap:10px;margin-top:16px;}
 .btn{padding:13px 18px;border-radius:3px;border:none;font-weight:700;text-transform:uppercase;font-size:13px;letter-spacing:.04em;cursor:pointer;min-height:44px;}
-.btn.primary{background:var(--ink);color:var(--paper);flex:1;}
+.btn.primary{background:var(--fill);color:var(--on-fill);flex:1;}
 .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted);}
 .btn.add{background:var(--amber);color:var(--on-accent);}
 
 .import-label{display:flex;align-items:center;justify-content:center;cursor:pointer;}
 
 table{width:100%;border-collapse:collapse;font-size:13px;}
-th{text-align:left;padding:8px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:2px solid var(--ink);}
+th{text-align:left;padding:8px 6px;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:2px solid var(--rule);}
 td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 .badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:10px;font-weight:700;text-transform:uppercase;}
 .badge.dh{background:var(--tint-rust);color:var(--rust);}
@@ -248,13 +264,13 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 .statusbar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
 .statcard{flex:1;min-width:90px;background:var(--panel);border:2px solid var(--line);border-radius:4px;padding:6px 6px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;user-select:none;}
 .statcard *{pointer-events:none;}
-.statcard:hover{border-color:var(--ink);}
-.statcard.active-filter{border-color:var(--ink);background:var(--active-bg);}
+.statcard:hover{border-color:var(--rule);}
+.statcard.active-filter{border-color:var(--rule);background:var(--active-bg);}
 .stat-num{font-size:17px;line-height:1.15;font-weight:800;color:var(--ink);}
 .stat-num.stat-warn{color:var(--rust);}
 .stat-lab{font-size:9px;line-height:1.2;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);margin-top:1px;}
 
-.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 20px;border-radius:4px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--fill);color:var(--on-fill);padding:10px 20px;border-radius:4px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;}
 .toast.show{opacity:1;}
 .undotoast{display:flex;align-items:center;gap:14px;pointer-events:auto;}
 .undobtn{background:none;border:none;color:var(--amber);font-weight:700;font-size:13px;cursor:pointer;text-transform:uppercase;letter-spacing:.03em;padding:2px 4px;}
@@ -987,9 +1003,9 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
           <div style="font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-top:4px;">TMW / Deadhead Tracker</div>
         </div>
 
-        <div style="display:flex;gap:0;margin-bottom:20px;border:2px solid var(--ink);border-radius:6px;overflow:hidden;">
-          <button id="auth_tab_login" style="flex:1;padding:10px;border:none;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${!isReg?'var(--ink)':'var(--paper)'};color:${!isReg?'var(--paper)':'var(--muted)'};">Login</button>
-          <button id="auth_tab_reg" style="flex:1;padding:10px;border:none;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${isReg?'var(--ink)':'var(--paper)'};color:${isReg?'var(--paper)':'var(--muted)'};">Register</button>
+        <div style="display:flex;gap:0;margin-bottom:20px;border:2px solid var(--rule);border-radius:6px;overflow:hidden;">
+          <button id="auth_tab_login" style="flex:1;padding:10px;border:none;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${!isReg?'var(--fill)':'var(--paper)'};color:${!isReg?'var(--on-fill)':'var(--muted)'};">Login</button>
+          <button id="auth_tab_reg" style="flex:1;padding:10px;border:none;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${isReg?'var(--fill)':'var(--paper)'};color:${isReg?'var(--on-fill)':'var(--muted)'};">Register</button>
         </div>
 
         ${authError ? `<div style="background:var(--tint-rust);border:1px solid var(--bd-rust);border-radius:4px;padding:10px 12px;font-size:13px;color:var(--rust);font-weight:600;margin-bottom:14px;">${esc(authError)}</div>` : ''}
@@ -1002,7 +1018,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
         ` : `
           <div class="field" style="margin-bottom:12px;"><label>User ID</label><input type="text" id="auth_userid" placeholder="Your User ID" autocomplete="off" autocapitalize="none" spellcheck="false" style="text-transform:lowercase;"></div>
           <div class="field" style="margin-bottom:20px;"><label>4-Digit PIN</label><input type="password" id="auth_pin" placeholder="••••" maxlength="4" inputmode="numeric" autocomplete="current-password"></div>
-          <button id="auth_submit" style="width:100%;padding:14px;background:var(--ink);color:var(--paper);border:none;border-radius:6px;font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;min-height:50px;">${authLoading?'Signing In…':'Sign In'}</button>
+          <button id="auth_submit" style="width:100%;padding:14px;background:var(--fill);color:var(--on-fill);border:none;border-radius:6px;font-weight:800;font-size:15px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;min-height:50px;">${authLoading?'Signing In…':'Sign In'}</button>
           <div style="text-align:center;margin-top:14px;font-size:12px;color:var(--muted);line-height:1.5;">Forgot your PIN? Contact your admin to reset it.</div>
         `}
 
@@ -1062,8 +1078,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-25 17:36';
-  const APP_VERSION = '12.0';
+  const BUILD_TIME_MST = '2026-12-25 20:05';
+  const APP_VERSION = '12.6';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -2309,8 +2325,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       <button id="log_date_clear" style="padding:8px 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;min-height:38px;">Clear</button>
     </div>
     <div style="display:flex;gap:8px;margin-bottom:16px;">
-      <button id="log_view_detail" style="flex:1;padding:9px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${logViewMode==='detail'?'var(--ink)':'var(--panel)'};color:${logViewMode==='detail'?'var(--paper)':'var(--ink)'};">Detail View</button>
-      <button id="log_view_list" style="flex:1;padding:9px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${logViewMode==='list'?'var(--ink)':'var(--panel)'};color:${logViewMode==='list'?'var(--paper)':'var(--ink)'};">List View</button>
+      <button id="log_view_detail" style="flex:1;padding:9px;border:2px solid var(--rule);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${logViewMode==='detail'?'var(--fill)':'var(--panel)'};color:${logViewMode==='detail'?'var(--on-fill)':'var(--ink)'};">Detail View</button>
+      <button id="log_view_list" style="flex:1;padding:9px;border:2px solid var(--rule);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${logViewMode==='list'?'var(--fill)':'var(--panel)'};color:${logViewMode==='list'?'var(--on-fill)':'var(--ink)'};">List View</button>
     </div>`;
 
     visibleLogIds = filtered.map(e=>e.id);
@@ -2801,7 +2817,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 
     const lw = lastWorkedDayPay();
     const fmtD = ds => new Date(ds+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric'});
-    const tabBtn = (id, label, on) => `<button id="${id}" style="flex:1;padding:7px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${on?'var(--ink)':'var(--panel)'};color:${on?'var(--paper)':'var(--ink)'};">${label}</button>`;
+    const tabBtn = (id, label, on) => `<button id="${id}" style="flex:1;padding:7px;border:2px solid var(--rule);border-radius:4px;font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${on?'var(--fill)':'var(--panel)'};color:${on?'var(--on-fill)':'var(--ink)'};">${label}</button>`;
     const schedTabs = (lw && lw.sched) ? `<div style="display:flex;gap:8px;margin-top:10px;">${tabBtn('pw_this','This Week',lw.sched.tab==='this')}${tabBtn('pw_last','Last Week',lw.sched.tab==='last')}</div>
       <div style="font-size:11px;color:var(--muted);margin-top:6px;">${esc(fmtD(lw.week.start))} &ndash; ${esc(fmtD(lw.week.end))} &middot; <span style="font-weight:800;color:var(--ink);">${fmtMoney(lw.week.total)}</span></div>` : '';
     const weekLabel = !lw ? '' : lw.sched
@@ -2849,8 +2865,8 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       ${searchQuery ? `<button id="search_clear" style="padding:8px 12px;border:1px solid var(--line);border-radius:3px;background:var(--paper);color:var(--muted);font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;white-space:nowrap;min-height:38px;">Clear</button>` : ''}
     </div>
     <div style="display:flex;gap:8px;margin-bottom:16px;">
-      <button id="pay_view_detail" style="flex:1;padding:9px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${payViewMode==='detail'?'var(--ink)':'var(--panel)'};color:${payViewMode==='detail'?'var(--paper)':'var(--ink)'};">Detail View</button>
-      <button id="pay_view_list" style="flex:1;padding:9px;border:2px solid var(--ink);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${payViewMode==='list'?'var(--ink)':'var(--panel)'};color:${payViewMode==='list'?'var(--paper)':'var(--ink)'};">List View</button>
+      <button id="pay_view_detail" style="flex:1;padding:9px;border:2px solid var(--rule);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${payViewMode==='detail'?'var(--fill)':'var(--panel)'};color:${payViewMode==='detail'?'var(--on-fill)':'var(--ink)'};">Detail View</button>
+      <button id="pay_view_list" style="flex:1;padding:9px;border:2px solid var(--rule);border-radius:4px;font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;background:${payViewMode==='list'?'var(--fill)':'var(--panel)'};color:${payViewMode==='list'?'var(--on-fill)':'var(--ink)'};">List View</button>
     </div>`;
 
     if(filtered.length === 0){
@@ -3964,11 +3980,11 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       <div style="overflow-x:auto;">
         <table style="width:100%;border-collapse:collapse;font-size:13px;min-width:320px;">
           <thead>
-            <tr style="background:var(--ink);">
-              <th style="text-align:left;padding:10px 12px;color:var(--paper);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-right:1px solid rgba(255,255,255,.15);width:80px;">#</th>
-              <th style="text-align:left;padding:10px 12px;color:var(--paper);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-right:1px solid rgba(255,255,255,.15);">Truck</th>
-              ${Array.from({length:maxPins},(_,i)=>`<th style="text-align:left;padding:10px 12px;color:var(--paper);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-right:1px solid rgba(255,255,255,.15);">Pin ${maxPins>1?i+1:''}</th>`).join('')}
-              <th style="text-align:center;padding:10px 12px;color:var(--paper);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;width:100px;">Actions</th>
+            <tr style="background:var(--fill);">
+              <th style="text-align:left;padding:10px 12px;color:var(--on-fill);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-right:1px solid rgba(255,255,255,.15);width:80px;">#</th>
+              <th style="text-align:left;padding:10px 12px;color:var(--on-fill);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-right:1px solid rgba(255,255,255,.15);">Truck</th>
+              ${Array.from({length:maxPins},(_,i)=>`<th style="text-align:left;padding:10px 12px;color:var(--on-fill);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;border-right:1px solid rgba(255,255,255,.15);">Pin ${maxPins>1?i+1:''}</th>`).join('')}
+              <th style="text-align:center;padding:10px 12px;color:var(--on-fill);font-size:11px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;width:100px;">Actions</th>
             </tr>
           </thead>
           <tbody>
@@ -4175,7 +4191,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       const lbl = (dnum===1 || i===0) ? MONTHS_SHORT[mon-1]+' '+dnum : String(dnum);
       const bg = !info ? 'transparent' : info.on ? 'var(--tint-moss)' : 'var(--tint-off)';
       const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : 'var(--danger)';
-      h += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid var(--bd-off)' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
+      h += `<div style="border:${ds===today?'2px solid var(--fill)':(info && !info.on ? '1px solid var(--bd-off)' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
         <div style="font-size:10px;">${lbl}</div>
         <div style="font-size:11px;font-weight:800;">${info ? (info.on?'ON':'OFF') : '–'}</div>
       </div>`;
@@ -4210,7 +4226,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       if(info){ if(info.on) onN++; else offN++; }
       const bg = !info ? 'transparent' : info.on ? 'var(--tint-moss)' : 'var(--tint-off)';
       const col = !info ? 'var(--muted)' : info.on ? 'var(--moss)' : 'var(--danger)';
-      cells += `<div style="border:${ds===today?'2px solid var(--ink)':(info && !info.on ? '1px solid var(--bd-off)' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
+      cells += `<div style="border:${ds===today?'2px solid var(--fill)':(info && !info.on ? '1px solid var(--bd-off)' : '1px solid var(--line)')};border-radius:4px;padding:4px 0;text-align:center;background:${bg};color:${col};${info?'':'opacity:.4;'}">
         <div style="font-size:11px;${ds===today?'font-weight:800;':''}">${d}</div>
         <div style="font-size:10px;font-weight:800;">${info ? (info.on?'ON':'OFF') : '&ndash;'}</div></div>`;
     }
@@ -4472,10 +4488,10 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
           </div>
           <div style="display:flex;gap:20px;flex-wrap:wrap;">
             <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;">
-              <input type="checkbox" data-access-user="${esc(u.userId)}" data-access-feature="rates" ${ratesOn?'checked':''} style="width:20px;height:20px;flex-shrink:0;accent-color:var(--ink);cursor:pointer;border-radius:4px;border:1.5px solid var(--line);"> Trip Rates
+              <input type="checkbox" data-access-user="${esc(u.userId)}" data-access-feature="rates" ${ratesOn?'checked':''} style="width:20px;height:20px;flex-shrink:0;accent-color:var(--fill);cursor:pointer;border-radius:4px;border:1.5px solid var(--line);"> Trip Rates
             </label>
             <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;">
-              <input type="checkbox" data-access-user="${esc(u.userId)}" data-access-feature="fuelPins" ${pinsOn?'checked':''} style="width:20px;height:20px;flex-shrink:0;accent-color:var(--ink);cursor:pointer;border-radius:4px;border:1.5px solid var(--line);"> Fuel Pins
+              <input type="checkbox" data-access-user="${esc(u.userId)}" data-access-feature="fuelPins" ${pinsOn?'checked':''} style="width:20px;height:20px;flex-shrink:0;accent-color:var(--fill);cursor:pointer;border-radius:4px;border:1.5px solid var(--line);"> Fuel Pins
             </label>
           </div>
         </div>`;
@@ -4599,7 +4615,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
           <div class="colbody" data-colbody="theme" ${isCollapsed('theme')?'hidden':''}>
           <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;">
             ${THEMES.map(t=>{ const on = (document.documentElement.getAttribute('data-theme')||'light')===t[0];
-              return `<button class="theme_btn" data-theme-name="${t[0]}" style="flex:1 1 40%;min-width:84px;padding:9px 6px;border-radius:6px;border:2px solid ${on?'var(--ink)':'var(--line)'};background:${on?'var(--ink)':'var(--panel)'};color:${on?'var(--panel)':'var(--ink)'};font-weight:700;font-size:12px;cursor:pointer;">${t[1]}</button>`; }).join('')}
+              return `<button class="theme_btn" data-theme-name="${t[0]}" style="flex:1 1 40%;min-width:84px;padding:9px 6px;border-radius:6px;border:2px solid ${on?'var(--ink)':'var(--line)'};background:${on?'var(--fill)':'var(--panel)'};color:${on?'var(--on-fill)':'var(--ink)'};font-weight:700;font-size:12px;cursor:pointer;">${t[1]}</button>`; }).join('')}
           </div>
           <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line);">
             <div style="font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:6px;">Day background color <span style="text-transform:none;letter-spacing:0;">(Day mode only)</span></div>
@@ -5380,7 +5396,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         <div style="font-size:28px;">🔌</div>
         <div style="font-size:16px;color:var(--muted);font-weight:600;">Connecting to server…</div>
         <div style="font-size:12px;color:var(--muted);opacity:.8;">This usually takes a moment</div>
-        <button id="btn_skip_connect" style="margin-top:10px;padding:12px 24px;background:var(--ink);color:var(--paper);border:none;border-radius:6px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;">
+        <button id="btn_skip_connect" style="margin-top:10px;padding:12px 24px;background:var(--fill);color:var(--on-fill);border:none;border-radius:6px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;">
           Continue Without Sync
         </button>
       </div>`;
