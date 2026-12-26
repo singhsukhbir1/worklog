@@ -121,14 +121,19 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 @media (max-width:340px){.hdr h1{font-size:15px;letter-spacing:.01em;}.hdr-sync{font-size:11px;gap:4px;letter-spacing:0;}}
 .hdr-status #hdr_syncnow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap;flex:0 1 auto;min-width:0;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
 .hdr-status #hdr_syncnow_t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;flex-shrink:0;background:#3cba54;}
-.sdot.sync{animation:sdotpulse 1s ease-in-out infinite;}
-@keyframes sdotpulse{0%,100%{opacity:1}50%{opacity:.35}}
+.sdot{display:inline-block;position:relative;width:17px;height:17px;flex-shrink:0;color:#3cba54;background:none !important;}
+.sdot::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cline%20x1%3D%2212.00%22%20y1%3D%225.80%22%20x2%3D%2212.00%22%20y2%3D%221.60%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%221.00%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2215.10%22%20y1%3D%226.63%22%20x2%3D%2217.20%22%20y2%3D%222.99%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.93%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2217.37%22%20y1%3D%228.90%22%20x2%3D%2221.01%22%20y2%3D%226.80%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.85%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2218.20%22%20y1%3D%2212.00%22%20x2%3D%2222.40%22%20y2%3D%2212.00%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.78%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2217.37%22%20y1%3D%2215.10%22%20x2%3D%2221.01%22%20y2%3D%2217.20%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.70%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2215.10%22%20y1%3D%2217.37%22%20x2%3D%2217.20%22%20y2%3D%2221.01%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.62%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2212.00%22%20y1%3D%2218.20%22%20x2%3D%2212.00%22%20y2%3D%2222.40%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.55%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%228.90%22%20y1%3D%2217.37%22%20x2%3D%226.80%22%20y2%3D%2221.01%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.47%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%226.63%22%20y1%3D%2215.10%22%20x2%3D%222.99%22%20y2%3D%2217.20%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.40%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%225.80%22%20y1%3D%2212.00%22%20x2%3D%221.60%22%20y2%3D%2212.00%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.33%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%226.63%22%20y1%3D%228.90%22%20x2%3D%222.99%22%20y2%3D%226.80%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.25%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%228.90%22%20y1%3D%226.63%22%20x2%3D%226.80%22%20y2%3D%222.99%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.18%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cline%20x1%3D%2212.00%22%20y1%3D%225.80%22%20x2%3D%2212.00%22%20y2%3D%221.60%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%221.00%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2215.10%22%20y1%3D%226.63%22%20x2%3D%2217.20%22%20y2%3D%222.99%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.93%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2217.37%22%20y1%3D%228.90%22%20x2%3D%2221.01%22%20y2%3D%226.80%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.85%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2218.20%22%20y1%3D%2212.00%22%20x2%3D%2222.40%22%20y2%3D%2212.00%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.78%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2217.37%22%20y1%3D%2215.10%22%20x2%3D%2221.01%22%20y2%3D%2217.20%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.70%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2215.10%22%20y1%3D%2217.37%22%20x2%3D%2217.20%22%20y2%3D%2221.01%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.62%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%2212.00%22%20y1%3D%2218.20%22%20x2%3D%2212.00%22%20y2%3D%2222.40%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.55%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%228.90%22%20y1%3D%2217.37%22%20x2%3D%226.80%22%20y2%3D%2221.01%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.47%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%226.63%22%20y1%3D%2215.10%22%20x2%3D%222.99%22%20y2%3D%2217.20%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.40%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%225.80%22%20y1%3D%2212.00%22%20x2%3D%221.60%22%20y2%3D%2212.00%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.33%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%226.63%22%20y1%3D%228.90%22%20x2%3D%222.99%22%20y2%3D%226.80%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.25%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3Cline%20x1%3D%228.90%22%20y1%3D%226.63%22%20x2%3D%226.80%22%20y2%3D%222.99%22%20stroke%3D%22%23000%22%20stroke-opacity%3D%220.18%22%20stroke-width%3D%222.6%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E") center/contain no-repeat;animation:sdspin 6s steps(12) infinite;}
+.sdot::after{content:'';position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:currentColor;animation:sdblink 1.4s ease-in-out infinite;}
+.sdot.sync::before{animation-duration:1s;}
+.sdot.sync::after{animation-duration:.7s;}
+.sdot.still::before,.sdot.still::after{animation:none;}
+@keyframes sdspin{to{transform:rotate(360deg)}}
+@keyframes sdblink{0%,100%{opacity:1}50%{opacity:.15}}
 .hdr-sweep{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden;pointer-events:none;display:none;}
 .hdr-sweep.on{display:block;}
 .hdr-sweep i{position:absolute;top:0;left:0;width:34%;height:3px;background:linear-gradient(90deg,transparent,#f5a524,transparent);animation:hdrsweep 1.2s linear infinite;}
 @keyframes hdrsweep{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
-@media (prefers-reduced-motion:reduce){.sdot.sync{animation:none}.hdr-sweep i{animation:none;left:33%}}
+@media (prefers-reduced-motion:reduce){.sdot::before,.sdot::after{animation:none !important}.hdr-sweep i{animation:none;left:33%}}
 .hdr-status button{font-size:10px;color:var(--muted);background:none;border:1px solid var(--line);border-radius:4px;padding:4px 7px;cursor:pointer;font-weight:700;text-transform:uppercase;letter-spacing:.03em;white-space:nowrap;flex-shrink:0;}
 
 .tabs{display:flex;gap:8px;margin-bottom:18px;}
@@ -557,7 +562,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     const tx = document.getElementById('hdr_syncnow_t'), dot = document.getElementById('hdr_syncdot'), sw = document.getElementById('hdr_sweep');
     if(tx && tx.textContent !== i.t) tx.textContent = i.t;
     el.style.color = i.c;
-    if(dot){ if(dot.style.background !== i.d) dot.style.background = i.d; dot.classList.toggle('sync', !!i.sync); }
+    if(dot){ if(dot.dataset.c !== i.d){ dot.dataset.c = i.d; dot.style.color = i.d; } dot.classList.toggle('sync', !!i.sync); dot.classList.toggle('still', i.d !== SD_GREEN && !i.sync); }
     if(sw) sw.classList.toggle('on', !!i.sync);
   }
   let _prevLastSyncMs = 0; // last confirmed sync BEFORE the current cloud pull stamped a new one
@@ -1091,8 +1096,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-25 23:11';
-  const APP_VERSION = '13.2';
+  const BUILD_TIME_MST = '2026-12-26 03:45';
+  const APP_VERSION = '13.3';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -3080,7 +3085,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         </div>
         <div class="hdr-status">
           <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="who">👤 ${esc(currentUser.displayName)}</span></span>
-          <span class="hdr-right"><span id="hdr_syncnow" style="color:${syncNowInfo().c}" title="Sync status"><i id="hdr_syncdot" class="sdot${syncNowInfo().sync?' sync':''}" style="background:${syncNowInfo().d}"></i><span id="hdr_syncnow_t">${esc(syncNowInfo().t)}</span></span></span>
+          <span class="hdr-right"><span id="hdr_syncnow" style="color:${syncNowInfo().c}" title="Sync status"><i id="hdr_syncdot" class="sdot${syncNowInfo().sync?' sync':''}${(syncNowInfo().d!==SD_GREEN&&!syncNowInfo().sync)?' still':''}" style="color:${syncNowInfo().d}"></i><span id="hdr_syncnow_t">${esc(syncNowInfo().t)}</span></span></span>
         </div>
         <div class="hdr-sweep${syncNowInfo().sync?' on':''}" id="hdr_sweep"><i></i></div>
       </div>
