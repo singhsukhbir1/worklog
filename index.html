@@ -102,11 +102,6 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
   /* extend the header up under the status bar/notch (negative margin) and push its content back down (padding),
      so it looks identical at rest, and while stuck the background covers the notch area without any extra gap */
   padding-top:calc(env(safe-area-inset-top) + 10px);margin-top:calc(-1 * (env(safe-area-inset-top) + 20px));}
-.spd{display:inline-flex;align-items:baseline;gap:4px;border:1.5px solid var(--rule);background:none;color:var(--muted);border-radius:999px;padding:4px 11px;font-size:10px;font-weight:800;letter-spacing:.06em;cursor:pointer;font-family:inherit;white-space:nowrap;margin-left:auto;}
-.spd b{font-size:17px;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:0;}
-.spd small{font-size:9px;font-weight:800;color:var(--muted);}
-.spd.on{border-color:var(--fill);}
-.spd.on.fast b{color:#d64545;}
 .hdr-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;}
 .hdr-theme{flex:none;width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--ink);cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:background-color .18s,border-color .18s;}
 .hdr-theme:active,.hdr-theme[aria-expanded="true"]{background:var(--active-bg);}
@@ -557,44 +552,6 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     if(ago) return { t:ago, c:'var(--ink)', d:SD_GREEN, sync:false };
     return { t:'Not synced yet', c:'var(--muted)', d:SD_GREY, sync:false };
   }
-  // ---- Speed readout (GPS, km/h) ----
-  let speedOn = false, speedWatch = null, speedKmh = null, speedAt = 0;
-  try{ speedOn = localStorage.getItem('worklog:speedon') === '1'; }catch(e){}
-  function speedChipHtml(){
-    if(!speedOn) return '<button type="button" id="hdr_speed" class="spd" title="Tap to show your speed (uses GPS)">\uD83D\uDCCD SPEED</button>';
-    return '<button type="button" id="hdr_speed" class="spd on'+(speedKmh!=null&&speedKmh>=110?' fast':'')+'" title="Tap to turn speed off"><b>'+(speedKmh==null?'--':speedKmh)+'</b><small>km/h</small></button>';
-  }
-  function updateSpeedChip(){
-    const el = document.getElementById('hdr_speed'); if(!el) return;
-    const h = speedChipHtml(); const tmp = document.createElement('div'); tmp.innerHTML = h; const n = tmp.firstChild;
-    if(el.className !== n.className) el.className = n.className;
-    if(el.innerHTML !== n.innerHTML) el.innerHTML = n.innerHTML;
-  }
-  function stopSpeed(){
-    if(speedWatch!=null && navigator.geolocation){ try{ navigator.geolocation.clearWatch(speedWatch); }catch(e){} }
-    speedWatch = null; speedKmh = null; speedOn = false;
-    try{ localStorage.setItem('worklog:speedon','0'); }catch(e){}
-    updateSpeedChip();
-  }
-  function startSpeed(){
-    if(!navigator.geolocation){ toast('This browser can\u2019t read GPS speed'); return; }
-    if(speedWatch!=null) return;
-    speedOn = true; speedKmh = null;
-    try{ localStorage.setItem('worklog:speedon','1'); }catch(e){}
-    updateSpeedChip();
-    speedWatch = navigator.geolocation.watchPosition(pos=>{
-      const v = pos.coords.speed;
-      speedAt = Date.now();
-      if(v==null || isNaN(v)) speedKmh = null; else { speedKmh = Math.round(v*3.6); if(speedKmh < 3) speedKmh = 0; }
-      updateSpeedChip();
-    }, err=>{
-      toast(err && err.code===1 ? 'Location is blocked \u2014 allow it in your browser settings' : 'Can\u2019t get a GPS signal');
-      if(err && err.code===1) stopSpeed();
-    }, { enableHighAccuracy:true, maximumAge:1000, timeout:20000 });
-  }
-  document.addEventListener('click', e=>{ if(e.target.closest && e.target.closest('#hdr_speed')){ if(speedOn) stopSpeed(); else startSpeed(); } });
-  setInterval(()=>{ if(speedOn && speedKmh!=null && Date.now()-speedAt > 6000){ speedKmh = null; updateSpeedChip(); } }, 2000);
-  setTimeout(()=>{ if(speedOn) { speedOn=false; startSpeed(); } }, 1500);
   let _syncTimer = null;
   function syncTickStart(){
     if(_syncTimer) return;
@@ -1140,8 +1097,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-27 16:44';
-  const APP_VERSION = '13.8';
+  const BUILD_TIME_MST = '2026-12-27 17:05';
+  const APP_VERSION = '13.9';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -3130,7 +3087,6 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       <div class="hdr" id="app_hdr">
         <div class="hdr-top">
           <h1>Daily Work Log</h1>
-          ${speedChipHtml()}
         </div>
         <div class="hdr-status">
           <span style="display:flex;align-items:center;gap:6px;min-width:0;"><span class="who">👤 ${esc(currentUser.displayName)}</span></span>
