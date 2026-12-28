@@ -176,7 +176,11 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .typebtn.sick.active{border-color:var(--rust);color:var(--rust);background:var(--tint-rust);}
 .typebtn.pers.active{border-color:var(--moss);color:var(--moss);background:var(--tint-moss);}
 .h2row{display:flex;align-items:center;justify-content:space-between;gap:8px;}
-.dobtn{font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:8px 12px;border:2px solid var(--rule);background:var(--paper);color:var(--ink);border-radius:3px;cursor:pointer;min-height:36px;}
+.dobtn{font-family:inherit;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;padding:8px 14px;border:1px solid rgba(154,106,16,.45);background:rgba(184,124,16,.14);color:#9a6a10;border-radius:10px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;gap:7px;transition:background .15s ease,border-color .15s ease;}
+.dobtn svg{width:14px;height:14px;flex:none;}
+.dobtn:active{transform:scale(.97);}
+html[data-theme="dark"] .dobtn{border-color:rgba(224,168,90,.45);background:rgba(224,168,90,.14);color:#E0A85A;}
+html[data-theme="dark"] .dobtn:hover{background:rgba(224,168,90,.22);}
 .dopick{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px;}
 .dosum{margin:0 0 14px;padding:10px 12px;border:1px solid var(--line);background:var(--paper);border-radius:4px;font-size:13px;color:var(--ink);line-height:1.45;}
 .dosum .m{color:var(--muted);font-size:12px;margin-top:3px;}
@@ -1097,8 +1101,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-27 17:05';
-  const APP_VERSION = '13.9';
+  const BUILD_TIME_MST = '2026-12-27 22:30';
+  const APP_VERSION = '13.11';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -2000,7 +2004,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     let html = inline
       ? `<div class="claimrow" style="display:block;border-left-color:var(--amber);">
           <div style="font-weight:800;font-size:13px;color:var(--ink);margin-bottom:12px;">Edit Entry</div>`
-      : `<div class="card">${editingId ? '<h2>Edit Entry</h2>' : '<h2 class="h2row"><span>New Entry</span><button type="button" class="dobtn" id="do_open">Day Off</button></h2>'}`;
+      : `<div class="card">${editingId ? '<h2>Edit Entry</h2>' : '<h2 class="h2row"><span>New Entry</span><button type="button" class="dobtn" id="do_open"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Day Off</button></h2>'}`;
     html += `<div class="row">`;
     html += field('Date', `<input type="date" id="f_date" value="${esc(form.date)}">`);
     html += field('Truck Number', `<button type="button" class="truckbtn" id="f_truck" aria-haspopup="listbox" aria-expanded="false">${form.truck ? `<span class="tv">${esc(form.truck)}</span><span style="color:var(--moss);font-weight:700">✓</span>` : `<span class="tph">${truckOptions().all.length ? 'Select truck' : 'Add trucks in Fuel Pins first'}</span><span class="tc">▾</span>`}</button>`);
@@ -4603,6 +4607,10 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         <div style="border:1px solid var(--line);border-radius:6px;padding:14px;margin-bottom:20px;background:var(--paper);">
           <div style="font-size:14px;font-weight:800;color:var(--ink);">📄 Export PDF</div>
           <div style="font-size:12px;color:var(--muted);margin:3px 0 12px;line-height:1.5;">TMW: date, truck, TMW #, site, split load, start, end, claimed, ref #, waiting type. Deadhead: DH #, start, end, claimed, date, type.</div>
+          <div style="font-size:13px;color:var(--ink);margin:0 0 10px;">Exports <b>everything</b> — all dates, TMW and Deadhead.</div>
+          <details id="pdf_filters" style="margin:0 0 12px;">
+            <summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.04em;padding:4px 0;">Filter (optional)</summary>
+            <div style="margin-top:10px;">
           <div style="display:flex;gap:10px;flex-wrap:wrap;">
             <label style="flex:1;min-width:130px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">From<input type="date" id="pdf_from" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:4px;font-size:14px;background:var(--card,var(--paper));color:var(--ink);"></label>
             <label style="flex:1;min-width:130px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);">To<input type="date" id="pdf_to" style="display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:9px 10px;border:1px solid var(--line);border-radius:4px;font-size:14px;background:var(--card,var(--paper));color:var(--ink);"></label>
@@ -4611,7 +4619,8 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
             <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="pdf_tmw" checked> TMW</label>
             <label style="display:flex;align-items:center;gap:6px;"><input type="checkbox" id="pdf_dh" checked> Deadhead</label>
           </div>
-          <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">Leave dates empty to include everything.</div>
+            </div>
+          </details>
           <button class="btn primary" id="export_pdf" style="width:100%;">Export PDF</button>
           <div id="pdf_msg" style="font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;"></div>
         </div>
