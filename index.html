@@ -111,6 +111,22 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .hdr-pop-t{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;margin:2px 4px 8px;}
 .hdr-seg{display:flex;gap:6px;}
 .hdr-seg button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 8px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;min-height:42px;}
+/* Boot checklist (real progress) */
+.bt-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:70vh;padding:32px 26px;text-align:center;}
+.bt-logo{width:60px;height:60px;border-radius:15px;}
+.bt-title{font-size:17px;font-weight:700;margin-top:16px;color:var(--ink);}
+.bt-list{margin-top:24px;width:100%;max-width:340px;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px;}
+.bt-li{display:flex;gap:11px;align-items:center;padding:12px 0;font-size:13.5px;border-bottom:1px solid var(--line);color:var(--muted);}
+.bt-li:last-child{border-bottom:0;}
+.bt-li small{display:block;font-size:11px;margin-top:2px;color:var(--muted);}
+.bt-li.run,.bt-li.done,.bt-li.warn{color:var(--ink);}
+.bt-ic{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:800;flex:none;border:2px solid var(--line);}
+.bt-li.run .bt-ic{border-top-color:var(--fill);animation:btspin .8s linear infinite;}
+.bt-li.done .bt-ic{background:#4cc38a;border-color:#4cc38a;color:#06210f;}
+.bt-li.warn .bt-ic{background:var(--amber);border-color:var(--amber);color:#2b1c04;}
+@keyframes btspin{to{transform:rotate(360deg);}}
+.bt-skip{margin-top:28px;background:none;border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:9px 18px;font-size:13px;cursor:pointer;font-family:inherit;}
+@media (prefers-reduced-motion:reduce){.bt-li.run .bt-ic{animation-duration:2s;}}
 .hdr-seg button.on{background:var(--fill);color:var(--on-fill);border-color:var(--fill);}
 .hdr h1{flex-shrink:0;font-size:17px;letter-spacing:.03em;text-transform:uppercase;margin:0;font-weight:800;white-space:nowrap;}
 .hdr-sync{font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.02em;white-space:nowrap;flex-shrink:0;}
@@ -1101,8 +1117,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-27 22:30';
-  const APP_VERSION = '13.11';
+  const BUILD_TIME_MST = '2026-12-27 23:47';
+  const APP_VERSION = '13.12';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -5381,6 +5397,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       // Refresh access permissions from Firestore on every launch (not just full login)
       // so an admin-set restriction takes effect the next time this user opens the app.
       if(firebaseReady){
+        window.__bs && window.__bs('sync','run','Syncing latest changes','Checking your account and data');
         try {
           const userDoc = await fbGetDoc(`users/${session.userId}`);
           if(userDoc) currentUser.access = userDoc.access || { rates:true, fuelPins:true };
@@ -5395,6 +5412,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       // saveRates()/etc. so a normal app launch doesn't also trigger an unnecessary
       // extra Firestore write every single time.
       const hasCloud = await fbLoadFromCloud();
+      if(firebaseReady){ window.__bs && window.__bs('sync', hasCloud?'done':'warn', hasCloud?'Synced':'Could not reach cloud', hasCloud?'':'Using saved data'); }
       if(hasCloud){
         const localEntries = (() => { try{ return JSON.parse(localStorage.getItem('worklog:entries')||'[]'); }catch(e){ return []; } })();
         const entriesChanged = mergeLocalOnlyEntries(localEntries);
@@ -5406,10 +5424,12 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         // (e.g. added while offline) that the cloud copy didn't have yet.
         if(entriesChanged){ markDirty('entries'); fbSyncToCloud(); }
       }
+      if(window.__bsFinish) await window.__bsFinish();
       loadEntries();
       startRealtimeSync();
     } else {
       // Show auth screen immediately (no session)
+      if(window.__bsFinish) await window.__bsFinish();
       renderApp();
     }
   }
@@ -5429,42 +5449,107 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     if(loaded) renderSavingFocus();
   });
 
-  function waitForFirebase(){
-    if(window.__wlDB){
-      firebaseReady = true;
-      syncPendingReg();
-      boot();
-      return;
+  // ── Boot checklist: shows the REAL steps of starting up (no fake timers) ──
+  const bootUI = (()=>{
+    let shown=false, shownAt=0, timer=null, done=false;
+    const ST={ local:['run','',''], cloud:['','',''], sync:['','',''] };
+    const rows=[
+      ['local','Loaded from this device'],
+      ['cloud','Connecting to cloud'],
+      ['sync','Syncing latest changes']
+    ];
+    function localCount(){ try{ const a=JSON.parse(localStorage.getItem('worklog:entries')||'[]'); return Array.isArray(a)?a.length:0; }catch(e){ return 0; } }
+    function html(){
+      const logo=(document.querySelector('link[rel="apple-touch-icon"]')||{}).href||'';
+      const ico={done:'✓',warn:'!',run:'',wait:''};
+      const title = ST.sync[0]==='done' ? 'All set' : (ST.cloud[0]==='warn' ? 'Opening offline' : 'Getting ready');
+      return `<div class="bt-wrap">${logo?`<img class="bt-logo" src="${logo}" alt="">`:''}
+        <div class="bt-title">${title}</div>
+        <div class="bt-list">`+rows.map(([k,label])=>{
+          const [state,l,sub]=ST[k];
+          return `<div class="bt-li ${state}"><span class="bt-ic">${ico[state]||''}</span><div>${l||label}${sub?`<small>${sub}</small>`:''}</div></div>`;
+        }).join('')+`</div>
+        <button class="bt-skip" id="btn_skip_connect"${(ST.sync[0]===''||ST.sync[0]==='wait')?'':' style="display:none"'}>Continue offline</button></div>`;
     }
+    function paint(){
+      if(!shown||done) return;
+      const app=document.getElementById('app'); if(!app) return;
+      app.innerHTML=html();
+      const sk=document.getElementById('btn_skip_connect');
+      if(sk) sk.addEventListener('click', ()=>{ if(bootUI.onSkip) bootUI.onSkip(); });
+    }
+    return {
+      onSkip:null,
+      init(){
+        const n=localCount();
+        ST.local=['done','',`${n} ${n===1?'entry':'entries'}`];
+        ST.cloud=['run','','Usually under 2 seconds'];
+        ST.sync=['','',''];
+      },
+      // Only reveal the checklist if startup is not instant (avoids a flash)
+      showSoon(ms){ if(timer||shown) return; timer=setTimeout(()=>{ if(done) return; shown=true; shownAt=Date.now(); paint(); }, ms); },
+      showNow(){ clearTimeout(timer); if(!shown){ shown=true; shownAt=Date.now(); } paint(); },
+      set(step,state,label,sub){ ST[step]=[state,label||'',sub||'']; paint(); },
+      // Keep the final state readable for a moment if the checklist was visible
+      async finish(){
+        clearTimeout(timer); done=false;
+        if(shown){ paint(); const left=Math.max(0, 600-(Date.now()-shownAt)); if(left) await new Promise(r=>setTimeout(r,left)); }
+        done=true;
+      },
+      isShown(){ return shown; }
+    };
+  })();
+  window.__bs = (step,state,label,sub)=>bootUI.set(step,state,label,sub);
+  window.__bsFinish = ()=>bootUI.finish();
 
+  function waitForFirebase(){
+    bootUI.init();
     let booted = false;
-    function doBoot(online){
+    let interval = null;
+    async function doBoot(online, why){
       if(booted) return;
       booted = true;
       clearInterval(interval);
       firebaseReady = online;
-      if(online) syncPendingReg();
+      if(online){
+        bootUI.set('cloud','done');
+        syncPendingReg();
+      } else if(why==='offline'){
+        bootUI.set('cloud','warn','You are offline','Using saved data');
+        bootUI.set('sync','wait','Sync when back online');
+      } else if(why==='slow'){
+        bootUI.set('cloud','warn','Slow connection','Opening with saved data');
+        bootUI.set('sync','wait','Sync when connection improves');
+      } else {
+        bootUI.set('cloud','warn','Continuing offline','Using saved data');
+        bootUI.set('sync','wait','Sync when connection improves');
+      }
+      try{ await boot(); } finally { /* boot() renders the app itself */ }
+    }
+    bootUI.onSkip = ()=> doBoot(false,'skip');
+
+    if(window.__wlDB){
+      // Firebase already up: boot straight away; show the checklist only if sign-in/sync takes a moment.
+      bootUI.set('cloud','done');
+      firebaseReady = true;
+      syncPendingReg();
+      booted = true;
+      bootUI.showSoon(300);
       boot();
+      return;
     }
 
-    document.getElementById('app').innerHTML = `
-      <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60vh;gap:20px;padding:40px;text-align:center;">
-        <div style="font-size:28px;">🔌</div>
-        <div style="font-size:16px;color:var(--muted);font-weight:600;">Connecting to server…</div>
-        <div style="font-size:12px;color:var(--muted);opacity:.8;">This usually takes a moment</div>
-        <button id="btn_skip_connect" style="margin-top:10px;padding:12px 24px;background:var(--fill);color:var(--on-fill);border:none;border-radius:6px;font-weight:700;font-size:13px;text-transform:uppercase;letter-spacing:.04em;cursor:pointer;">
-          Continue Without Sync
-        </button>
-      </div>`;
-
-    document.getElementById('btn_skip_connect')?.addEventListener('click', ()=> doBoot(false));
-
-    const interval = setInterval(()=>{
-      if(window.__wlDB) doBoot(true);
-    }, 50);
-
-    // Auto-boot after 2 seconds regardless
-    setTimeout(()=> doBoot(false), 2000);
+    bootUI.showSoon(250);
+    if(!navigator.onLine){
+      // No network at all: do not wait for the SDK, open from saved data right away.
+      bootUI.showNow();
+      setTimeout(()=> doBoot(false,'offline'), 50);
+      return;
+    }
+    bootUI.showNow();
+    interval = setInterval(()=>{ if(window.__wlDB) doBoot(true); }, 50);
+    // Give the SDK 2 seconds, then open with saved data anyway
+    setTimeout(()=> doBoot(false,'slow'), 2000);
   }
   waitForFirebase();
 
