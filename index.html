@@ -129,7 +129,7 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 @media (prefers-reduced-motion:reduce){.bt-li.run .bt-ic{animation-duration:2s;}}
 .hdr-seg button.on{background:var(--fill);color:var(--on-fill);border-color:var(--fill);}
 /* Header fuel card: pins of the last truck */
-.fcard{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 7px;max-width:100%;border:1.5px dashed var(--amber);border:1.5px dashed color-mix(in srgb,var(--amber) 55%,transparent);border-radius:9px;padding:3px 11px;font-size:14.5px;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.2;}
+.fcard{display:inline-flex;align-items:center;flex-wrap:wrap;gap:3px 7px;max-width:100%;border:1.5px dashed var(--amber);border:1.5px dashed color-mix(in srgb,var(--amber) 55%,transparent);border-radius:9px;padding:3px 11px;font-size:14px;font-weight:800;color:var(--amber);font-variant-numeric:tabular-nums;line-height:1.2;}
 .fcard svg{width:16px;height:16px;flex:none;}
 .fcard .fc-t{display:inline-flex;align-items:center;gap:5px;color:var(--fill);}
 .fcard .fc-sep{opacity:.45;font-weight:400;}
@@ -141,7 +141,7 @@ body,#app{margin:0;padding:0;background:var(--page-bg);color:var(--ink);-webkit-
 .hdr-status .who{font-size:12px;color:var(--muted);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:200px;min-width:0;}
 .hdr-right{display:flex;align-items:center;gap:0;min-width:0;flex:0 1 auto;}
 .hdr-status > span:first-child{flex:1 1 0;min-width:0;overflow:hidden;}
-@media (max-width:340px){.hdr h1{font-size:15px;letter-spacing:.01em;}.hdr-sync{font-size:11px;gap:4px;letter-spacing:0;}}
+@media (max-width:340px){.hdr h1{font-size:15px;letter-spacing:.01em;}.fcard{font-size:14px;}.fcard svg{width:16px;height:16px;}.hdr-sync{font-size:11px;gap:4px;letter-spacing:0;}}
 .hdr-status #hdr_syncnow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;white-space:nowrap;flex:0 1 auto;min-width:0;letter-spacing:.01em;font-variant-numeric:tabular-nums;}
 .hdr-status #hdr_syncnow_t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .sdot{display:inline-block;position:relative;width:17px;height:17px;flex-shrink:0;color:#3cba54;background:none !important;}
@@ -266,8 +266,6 @@ html[data-theme="dark"] .dobtn:hover{background:rgba(224,168,90,.22);}
 .plc-jump{display:flex;gap:8px;margin-top:8px;}
 .plc-jump button{all:unset;box-sizing:border-box;flex:1;text-align:center;cursor:pointer;padding:9px 6px;border-radius:99px;border:1.5px solid var(--line);font-size:13px;font-weight:700;color:var(--ink);-webkit-tap-highlight-color:transparent;}
 .plc-cols{display:grid;gap:10px;grid-template-columns:repeat(var(--n,1),minmax(0,1fr));}
-.plc-cols.two .plc-chips{flex-direction:column;}
-.plc-cols.two .plc-chip{display:flex;padding:10px 12px;}
 .plc-road{height:6px;margin:2px 0 6px;background:repeating-linear-gradient(90deg,var(--line) 0 22px,transparent 22px 44px);background-size:44px 100%;animation:plcroad .5s linear infinite;opacity:.9;}
 .plc-liq{transform:translateY(150px);transition:transform 1.1s cubic-bezier(.2,.8,.2,1);}
 .plc-liq.up{transform:translateY(0);}
@@ -279,18 +277,30 @@ html[data-theme="dark"] .dobtn:hover{background:rgba(224,168,90,.22);}
 @keyframes plcbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-1.2px)}}
 @media (prefers-reduced-motion:reduce){.plc-view,.plc-road,.plc-wave,.plc-pop{animation:none!important;}.plc-liq{transition:none;}}
 .plc-sec{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700;margin:12px 0 6px;}
-.plc-chips{display:flex;flex-wrap:wrap;gap:7px;}
-.plc-chip{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;align-items:center;gap:7px;padding:9px 13px;border-radius:99px;border:1.5px solid var(--line);font-size:13px;font-weight:700;color:var(--ink);-webkit-tap-highlight-color:transparent;}
+.plc-chips{display:flex;flex-direction:column;gap:7px;}
+.plc-chip{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:center;gap:9px;padding:11px 12px;border-radius:12px;border:1.5px solid var(--line);font-size:13.5px;font-weight:700;color:var(--ink);-webkit-tap-highlight-color:transparent;}
 .plc-chip i{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;}
 .plc-chip[aria-pressed="true"]{border-color:var(--c);background:color-mix(in srgb,var(--c) 18%,transparent);}
 .plc-res{margin-top:14px;display:grid;gap:9px;}
 .plc-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--paper);}
 .plc-card h4{margin:0 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;}
 .plc-row{display:flex;align-items:center;gap:12px;}
-.plc-row svg.d{width:64px;height:64px;flex:none;}
-.plc-uns{display:flex;flex-direction:column;gap:5px;}
-.plc-un{background:#F58220;color:#111;border:2px solid #111;border-radius:3px;font-weight:900;font-size:22px;letter-spacing:.04em;padding:2px 16px;text-align:center;font-variant-numeric:tabular-nums;line-height:1.15;}
-.plc-un.add{outline:2px dashed var(--ink);outline-offset:2px;}
+.plc-row{padding:6px 4px 12px;gap:16px;}.plc-row svg.d{width:92px;height:92px;flex:none;}.plc-uns{flex:1;gap:7px;}
+.plc-uns{display:flex;flex-direction:column;gap:7px;flex:1;}
+.plc-un{background:#F58220;color:#111;border:2px solid #111;border-radius:3px;font-weight:900;font-size:34px;letter-spacing:.05em;padding:2px 0;text-align:center;font-variant-numeric:tabular-nums;line-height:1.15;}
+.plc-un.add{outline:2.5px dashed var(--ink);outline-offset:3px;}
+.plc-rt{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}.plc-rt h4{margin:0;}.plc-rt span{font-size:12px;color:var(--muted);}
+.plc-why{border-top:1px solid var(--line);padding-top:10px;display:grid;gap:8px;}
+.plc-st{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.4;color:var(--ink);}
+.plc-st .n{flex:none;width:22px;height:22px;border-radius:50%;background:color-mix(in srgb,var(--moss) 20%,transparent);color:var(--moss);font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;margin-top:1px;}
+.plc-st .n.no{background:var(--line);color:var(--muted);}
+.plc-ex{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}.plc-ex::-webkit-scrollbar{display:none;}
+.plc-ex button{all:unset;box-sizing:border-box;flex:none;cursor:pointer;font-size:12.5px;font-weight:700;padding:8px 12px;border-radius:99px;border:1.5px solid var(--line);color:var(--ink);background:var(--paper);-webkit-tap-highlight-color:transparent;}
+.plc-ex button:active{background:var(--line);}
+.plc-learn{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--paper);}
+.plc-learn summary{all:unset;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-weight:800;font-size:14px;color:var(--ink);}
+.plc-learn summary::after{content:'+';font-size:20px;color:var(--muted);}.plc-learn[open] summary::after{content:'\2212';}
+.plc-rule{display:flex;gap:12px;margin-top:14px;align-items:flex-start;}.plc-rule .b{flex:none;width:74px;}.plc-rule .plc-un{font-size:16px;padding:3px 0;}.plc-rule p{margin:0;font-size:13px;line-height:1.45;color:var(--ink);}
 .plc-empty{font-size:13px;color:var(--muted);padding:6px 0;}
 .profcard{position:relative;display:flex;align-items:center;gap:12px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:14px;}
 .pav{width:44px;height:44px;border-radius:50%;background:var(--fill);color:var(--on-fill);font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;flex:none;}
@@ -445,7 +455,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
 
 @media (max-width: 480px){
   #app{padding-left:12px;padding-right:12px;}
-  .hdr h1{font-size:15px;}
+  .hdr h1{font-size:15px;}.fcard{font-size:14px;}.fcard svg{width:16px;height:16px;}
   .row{grid-template-columns:1fr;gap:10px;}
   .typepick{flex-direction:column;}
   .logtruck{margin-left:0;margin-right:0;}
@@ -1181,8 +1191,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-30 04:04';
-  const APP_VERSION = '14.7';
+  const BUILD_TIME_MST = '2026-12-30 04:31';
+  const APP_VERSION = '15.0';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -4680,7 +4690,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       {key:'lead', label:'Lead', x:475, w:437, yTL:66, yTR:66, yb:184, cx:693, cy:126, ps:92}
     ]}
   };
-  let plc = { trailer:null, sel:{tri:[], pup:[], lead:[]}, z:2.7, goto:false, hinted:false };
+  let plc = { trailer:null, sel:{tri:[], pup:[], lead:[]}, z:2.7, goto:false, hinted:false, learn:false };
   const PLC_ZOOM = 2.7;
   // Which UN numbers must be shown for a set of products (all Class 3):
   // lowest flash-point number (1203 gasoline, else 1202 diesel) + 3475 whenever E15 is loaded.
@@ -4693,6 +4703,20 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     if(has('3475')) uns.push('3475');
     return {empty:false, uns};
   }
+  // Same rule as plcRule, plus the plain-language steps that explain it.
+  function plcTrace(ids){
+    const r = plcRule(ids), sel = PLC_PRODUCTS.filter(p=>ids.indexOf(p.id)>=0);
+    const gas = sel.some(p=>p.un==='1203'), dsl = sel.some(p=>p.un==='1202'), e15 = sel.some(p=>p.un==='3475');
+    const st = [];
+    st.push([1,'Everything loaded is <b>Class 3, flammable liquid</b>, so the red diamond goes on.']);
+    if(gas) st.push([1,'<b>Gasoline is on board</b>, the lowest flash point, so display <b>1203</b>.'+(dsl?' Diesel\u2019s 1202 is not needed.':'')]);
+    else if(dsl) st.push([1,'<b>No gasoline</b>, only diesel, so display <b>1202</b>.']);
+    else st.push([0,'<b>No gasoline or diesel</b>, so there is no 1203 or 1202.']);
+    if(e15) st.push([1,'<b>Regular-E15 is on board</b>, so <b>add 3475</b> next to the number above.']);
+    else st.push([0,'No E15, so no 3475.']);
+    return {uns:r.uns, st};
+  }
+  const PLC_EX = [['E15 only',['rege15']],['E10',['rege10']],['E10 + Diesel',['rege10','diesel']],['E15 + E10',['rege15','rege10']],['E15 + E10 + Diesel',['rege15','rege10','diesel']],['E15 + Diesel',['rege15','diesel']],['Diesel',['diesel']]];
   function plcDefs(){
     return '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="plc-d3" viewBox="0 0 100 100">'+
       '<polygon points="50,1 99,50 50,99 1,50" fill="#e11d1d" stroke="#111" stroke-width="2"/>'+
@@ -4739,10 +4763,12 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       `<img class="plc-img" src="${PLC_IMG[g.img]}" alt="${g.name}">${lb}${sn}<svg class="pl" viewBox="0 0 ${g.w} ${g.h}" preserveAspectRatio="none">${pl}</svg></div>`;
   }
   function plcCard(title, ids){
-    const r = plcRule(ids);
-    if(r.empty) return `<div class="plc-card"><h4>${title}</h4><div class="plc-empty">No product selected.</div></div>`;
-    return `<div class="plc-card"><h4>${title}</h4><div class="plc-row"><svg class="d" viewBox="0 0 100 100"><use href="#plc-d3"/></svg>`+
-      `<div class="plc-uns">${r.uns.map(u=>`<div class="plc-un">${u}</div>`).join('')}</div></div></div>`;
+    const r = plcTrace(ids);
+    if(!r.uns.length && !ids.length) return `<div class="plc-card"><h4>${title}</h4><div class="plc-empty">No product selected.</div></div>`;
+    return `<div class="plc-card"><div class="plc-rt"><h4>${title}</h4><span>${r.uns.length} number${r.uns.length===1?'':'s'}</span></div>`+
+      `<div class="plc-row"><svg class="d" viewBox="0 0 100 100"><use href="#plc-d3"/></svg>`+
+      `<div class="plc-uns">${r.uns.map(u=>`<div class="plc-un${u==='3475'&&r.uns.length>1?' add':''}">${u}</div>`).join('')}</div></div>`+
+      `<div class="plc-why">${r.st.map(s=>`<div class="plc-st"><span class="n${s[0]?'':' no'}">${s[0]?'\u2713':'\u2013'}</span><span>${s[1]}</span></div>`).join('')}</div></div>`;
   }
   function plcChips(key){
     return '<div class="plc-chips">'+PLC_PRODUCTS.map(p=>`<button type="button" class="plc-chip" style="--c:${p.color}" data-plc-tank="${key}" data-plc-prod="${p.id}" aria-pressed="${(plc.sel[key]||[]).indexOf(p.id)>=0?'true':'false'}"><i></i>${p.name}</button>`).join('')+'</div>';
@@ -4762,22 +4788,21 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     h += `<div class="plc-zone${fit?' plc-fit':''}"><div class="plc-stage"><div class="plc-scroll">${plcPicture(plc.trailer)}</div>${plc.hinted?'':'<div class="plc-swipe">\u2039 swipe \u203A</div>'}</div><div class="plc-road"></div>`+
       `<div class="plc-nav"><div class="plc-pz">Pinch with two fingers to zoom in or out</div>`+
       `<div class="plc-mini" data-plc-mini="1"><img class="plc-img" src="${PLC_IMG[g.img]}" alt=""><div class="plc-win"></div></div>`+
-      `<div class="plc-jump">${g.tanks.map(t=>`<button type="button" data-plc-jump="${jf(t)}">${t.label}</button>`).join('')}<button type="button" data-plc-jump="${(g.cab/g.w).toFixed(4)}">Cab</button></div></div></div>`;
-    let all=[];
+      `<div class="plc-jump">${g.tanks.map(t=>`<button type="button" data-plc-jump="${jf(t)}">${t.label}</button>`).join('')}</div></div></div>`;
     if(plc.trailer==='tridem'){
       h += `<div class="plc-sec">Products loaded</div>${plcChips('tri')}`;
-      all = plc.sel.tri;
     } else {
       h += `<div class="plc-cols two" style="--n:2"><div><div class="plc-sec">Pup</div>${plcChips('pup')}</div><div><div class="plc-sec">Lead</div>${plcChips('lead')}</div></div>`;
-      all = Array.from(new Set(plc.sel.lead.concat(plc.sel.pup)));
     }
+    h += `<div class="plc-sec">Try a common load</div><div class="plc-ex">${PLC_EX.map((e,i)=>`<button type="button" data-plc-ex="${i}">${e[0]}</button>`).join('')}</div>`;
     h += `<div class="plc-sec">Placards required</div><div class="plc-res">`;
     if(plc.trailer==='tridem') h += plcCard('Each side and each end', plc.sel.tri);
     else h += plcCard('Pup \u2014 each side', plc.sel.pup) + plcCard('Lead \u2014 each side', plc.sel.lead);
     h += `</div>`;
-    const r = plcRule(all);
-    if(r.uns.indexOf('3475')>=0) h += `<p class="plc-note">UN 3475 (ethanol and gasoline mixture) is displayed in addition to the lowest flash-point number.</p>`;
-    h += `<p class="plc-note">All of these products are Class 3 (flammable liquid), so one red Class 3 placard goes on each side and each end. Only the lowest flash-point UN number is required: 1203 if any E10 is loaded, otherwise 1202 for diesel.</p>`;
+    h += `<details class="plc-learn"${plc.learn?' open':''}><summary>How 1202, 1203 and 3475 work together</summary>`+
+      `<div class="plc-rule"><div class="b"><div class="plc-un">1203</div></div><p><b>Any gasoline on board</b> (Regular-E10 or Prem-E10): display <b>1203</b>. It has the lowest flash point, so it is the one number you show.</p></div>`+
+      `<div class="plc-rule"><div class="b"><div class="plc-un">1202</div></div><p><b>Diesel only:</b> display <b>1202</b>. Never 1202 and 1203 together.</p></div>`+
+      `<div class="plc-rule"><div class="b"><div class="plc-un add">3475</div></div><p><b>Any Regular-E15 on board:</b> <b>add</b> 3475 next to the number above. It is added, never swapped.</p></div></details>`;
     h += `<p class="plc-note"><b>Reference only.</b> The shipping document, ERAP and the TDG Regulations decide what is required.</p>`;
     return h;
   }
@@ -4823,7 +4848,12 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     root.addEventListener('click', ev=>{
       const mini = ev.target.closest('[data-plc-mini]');
       if(mini){ const r=mini.getBoundingClientRect(); if(r.width>0) plcGoto(root,(ev.clientX-r.left)/r.width,true); return; }
-      const t = ev.target.closest('[data-plc-trailer],[data-plc-back],[data-plc-prod],[data-plc-zoom],[data-plc-jump]'); if(!t) return;
+      const t = ev.target.closest('[data-plc-trailer],[data-plc-back],[data-plc-prod],[data-plc-zoom],[data-plc-jump],[data-plc-ex]'); if(!t) return;
+      if(t.hasAttribute('data-plc-ex')){
+        const ids = PLC_EX[+t.getAttribute('data-plc-ex')][1].slice();
+        PLC_GEO[plc.trailer].tanks.forEach(k=>{ plc.sel[k.key]=ids.slice(); });
+        plcRefresh(); return;
+      }
       if(t.hasAttribute('data-plc-jump')){ plcGoto(root, parseFloat(t.getAttribute('data-plc-jump')), true); return; }
       if(t.hasAttribute('data-plc-zoom')){
         if(plc.z>1.05) plcSetZ(root,1); else { plcSetZ(root,PLC_ZOOM); plcGoto(root,plcFirstTank(),true); }
@@ -4844,6 +4874,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       plcUpd(root);
       if(!plc.hinted && ev.target.scrollLeft>20){ plc.hinted=true; const s=root.querySelector('.plc-swipe'); if(s) s.style.opacity='0'; }
     }, true);
+    root.addEventListener('toggle', ev=>{ if(ev.target.classList&&ev.target.classList.contains('plc-learn')) plc.learn=ev.target.open; }, true);
     // two-finger pinch zoom and ctrl+wheel zoom on the picture
     let pd=0, pz=1;
     const dist = e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
