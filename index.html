@@ -234,7 +234,17 @@ html[data-theme="dark"] .dobtn:hover{background:rgba(224,168,90,.22);}
 .setgrp [data-collapse="exportall"] .coll::before{content:'\1F4C4';background:rgba(190,150,40,.20);font-weight:700;}
 .setgrp [data-collapse="appinfo"] .coll::before{content:'\24D8';}
 /* Placarding (TDG reference view) */
+.setgrp [data-collapse="payrate"] .coll::before{content:'\1F4C4';background:rgba(224,168,90,.18);}
 .setgrp [data-collapse="placarding"] .coll::before{content:'\25C6';background:rgba(225,29,29,.18);color:#e11d1d;}
+.field.sf{position:relative;}
+.sugg{position:absolute;z-index:60;top:100%;right:0;min-width:100%;width:max-content;max-width:calc(100vw - 32px);max-height:216px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;margin-top:4px;background:var(--panel);border:1.5px solid var(--line);border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.28);}
+.sugg[hidden]{display:none;}
+.sugg-item{padding:13px 14px;font-size:15px;font-weight:700;letter-spacing:.02em;color:var(--ink);border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.sugg-item:last-child{border-bottom:0;}
+.sugg-item:active,.sugg-item.act{background:var(--fill);color:var(--on-fill);}
+.dup-hint{margin:10px 0 0;padding:9px 12px;border-radius:10px;font-size:13px;line-height:1.4;color:var(--ink);background:color-mix(in srgb,var(--amber) 16%,transparent);border:1px solid var(--amber);}
+.dup-hint[hidden]{display:none;}
+.dup-pill{display:inline-block;vertical-align:middle;margin-left:6px;font-size:10.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:2px 7px;border-radius:99px;color:var(--ink);background:color-mix(in srgb,var(--amber) 28%,transparent);border:1px solid var(--amber);}
 .pr-grid{display:grid;gap:12px;}
 .pr-tile{all:unset;display:block;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;-webkit-tap-highlight-color:transparent;}
 .pr-tile img{display:block;width:100%;height:auto;aspect-ratio:1990/2576;background:#fff;}
@@ -1205,8 +1215,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-30 18:10';
-  const APP_VERSION = '15.2';
+  const BUILD_TIME_MST = '2026-12-31 02:59';
+  const APP_VERSION = '15.5';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -1956,6 +1966,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     }
     return h + `</div>`;
   }
+  const SITE_SUGGEST_MIN = 4; // letters/digits typed before Site Name suggestions appear
   function field(label, html){
     return `<div class="field"><label>${label}</label>${html}</div>`;
   }
@@ -2175,8 +2186,7 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
       const tmwNumWarn = form.tmw.number && !/^\d{7}$/.test(form.tmw.number.trim());
       html += `<div class="row">`;
       html += field('TMW Number', `<input type="text" id="tmw_number" value="${esc(form.tmw.number)}" inputmode="numeric">`);
-      const siteSuggestions = rates.map(r=>`<option value="${esc(r.site.toUpperCase())}"></option>`).join('');
-      html += field('Site Name', `<input type="text" id="tmw_site" value="${esc(form.tmw.site.toUpperCase())}" list="site_suggestions" autocomplete="off" style="text-transform:uppercase;"><datalist id="site_suggestions">${siteSuggestions}</datalist>`);
+      html += `<div class="field sf"><label>Site Name</label><input type="text" id="tmw_site" value="${esc(form.tmw.site.toUpperCase())}" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" aria-autocomplete="list" aria-controls="site_sugg" style="text-transform:uppercase;"><div class="sugg" id="site_sugg" role="listbox" hidden></div></div>`;
       html += `</div>`;
       if(tmwNumWarn) html += `<div class="num-flag">⚠ Must be exactly 7 digits</div>`;
       const rateMatch = findRate(form.tmw.site);
@@ -3416,16 +3426,66 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
           }
         };
         if(site){
-          site.oninput = e=>{ form.tmw.site = e.target.value.toUpperCase(); e.target.value = form.tmw.site; };
-          // Update the rate hint in place. A full re-render here replaced the buttons while a tap was in
-          // progress, so the first tap on Split Load / Add to Queue after typing a site was lost.
-          site.onblur = ()=>{
+          const sg = $('#site_sugg');
+          let sgItems = [], sgActive = -1, sgTimer = null;
+          const alnum = s => String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+          const sgHide = ()=>{ if(sg){ sg.hidden = true; sg.innerHTML = ''; } sgItems = []; sgActive = -1; };
+          // Nothing is suggested until 4 letters or digits have been typed.
+          const sgShow = ()=>{
+            if(!sg) return;
+            const q = alnum(site.value);
+            if(q.length < SITE_SUGGEST_MIN){ sgHide(); return; }
+            const seen = {};
+            const list = [];
+            rates.forEach(r=>{
+              const name = String(r.site||'').trim().toUpperCase(), k = alnum(name);
+              if(!k || seen[k] || k.indexOf(q) < 0) return;
+              seen[k] = 1; list.push({name, starts: k.indexOf(q) === 0});
+            });
+            list.sort((x,y)=> (y.starts - x.starts) || x.name.localeCompare(y.name));
+            // already typed in full: nothing left to suggest
+            if(list.length === 1 && alnum(list[0].name) === q){ sgHide(); return; }
+            if(!list.length){ sgHide(); return; }
+            sgItems = list.map(x=>x.name); sgActive = -1;
+            sg.innerHTML = sgItems.map((n,i)=>`<div class="sugg-item" role="option" data-sg="${i}">${esc(n)}</div>`).join('');
+            sg.scrollTop = 0; sg.hidden = false;
+          };
+          const updateRateHint = ()=>{
             const rm = findRate(form.tmw.site);
             const h = app.querySelector('[data-ratehint]');
             if(!h) return;
             if(!form.tmw.site){ h.style.visibility = 'hidden'; h.innerHTML = '&nbsp;'; return; }
             h.style.visibility = '';
             h.textContent = rm ? `Rate on file: $${rm}` : 'No rate on file \u2014 add one in Trip Rates';
+          };
+          const sgPick = i=>{
+            const n = sgItems[i]; if(n == null) return;
+            form.tmw.site = n; site.value = n; sgHide(); updateRateHint(); site.blur();
+          };
+          site.oninput = e=>{ form.tmw.site = e.target.value.toUpperCase(); e.target.value = form.tmw.site; sgShow(); };
+          site.onfocus = ()=>{ sgShow(); };
+          site.onkeydown = e=>{
+            if(!sgItems.length || (sg && sg.hidden)) return;
+            const mv = d=>{
+              sgActive = (sgActive + d + sgItems.length) % sgItems.length;
+              sg.querySelectorAll('.sugg-item').forEach((el,i)=>el.classList.toggle('act', i === sgActive));
+              const el = sg.querySelector('.sugg-item.act'); if(el && el.scrollIntoView) el.scrollIntoView({block:'nearest'});
+            };
+            if(e.key === 'ArrowDown'){ e.preventDefault(); mv(1); }
+            else if(e.key === 'ArrowUp'){ e.preventDefault(); mv(-1); }
+            else if(e.key === 'Enter' && sgActive >= 0){ e.preventDefault(); sgPick(sgActive); }
+            else if(e.key === 'Escape'){ sgHide(); }
+          };
+          if(sg){
+            // keep focus on the field while the list is touched, pick on tap (a drag just scrolls)
+            sg.onmousedown = e=> e.preventDefault();
+            sg.onclick = e=>{ const it = e.target.closest('[data-sg]'); if(it) sgPick(+it.dataset.sg); };
+          }
+          // Update the rate hint in place. A full re-render here replaced the buttons while a tap was in
+          // progress, so the first tap on Split Load / Add to Queue after typing a site was lost.
+          site.onblur = ()=>{
+            clearTimeout(sgTimer); sgTimer = setTimeout(sgHide, 180);
+            updateRateHint();
           };
         }
 
@@ -3766,8 +3826,10 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         };
       });
     } else if(view === 'rates'){
+      bindCollapsers();
       const rSite = $('#rate_site'), rRate = $('#rate_value');
-      if(rSite){ rSite.oninput = e=>{ rateForm.site = e.target.value.toUpperCase(); e.target.value = rateForm.site; }; }
+      if(rSite){ rSite.oninput = e=>{ rateForm.site = e.target.value.toUpperCase(); e.target.value = rateForm.site;
+        const h = $('#rate_dup'); if(h){ const m = editingRateId ? '' : rateDupHintHTML(rateForm.site); h.innerHTML = m; h.hidden = !m; } }; }
       if(rRate) rRate.oninput = e=> rateForm.rate = e.target.value;
 
       const saveRateBtn = $('#save_rate');
@@ -4240,16 +4302,25 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     }
   }
 
+  const rateKey = s => String(s||'').trim().replace(/\s+/g,' ').toLowerCase();
+  function findRateDup(site, exceptId){
+    const k = rateKey(site); if(!k) return null;
+    return rates.find(r=> r.id !== exceptId && rateKey(r.site) === k) || null;
+  }
+  function rateDupHintHTML(site){
+    const d = findRateDup(site, editingRateId);
+    return d ? `${esc(d.site)} already has a rate of $${esc(d.rate)}. Edit that one below instead.` : '';
+  }
   function onSaveRate(){
-    const site = rateForm.site.trim().toUpperCase();
+    const site = rateForm.site.trim().replace(/\s+/g,' ').toUpperCase();
     const rateVal = rateForm.rate.trim();
     if(!site || !rateVal){ toast('Enter site name and rate'); return; }
+    const dup = findRateDup(site, editingRateId);
+    if(dup){ toast(editingRateId ? 'Another site already uses that name' : 'Site already has a rate \u2014 edit it instead'); return; }
     if(editingRateId){
       const r = rates.find(x=>x.id === editingRateId);
       if(r){ r.site = site; r.rate = rateVal; }
     } else {
-      const dup = rates.find(r=>r.site.trim().toLowerCase() === site.toLowerCase());
-      if(dup){ toast('Site already has a rate \u2014 edit it instead'); return; }
       rates.push({ id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2,7), site, rate: rateVal });
     }
     unhideRateSite(site); // clear any prior deletion tombstone for this site name
@@ -4268,14 +4339,17 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     } else {
       html += `<div class="card" style="background:var(--card-alt);border:1px solid var(--line);"><div style="font-size:12px;color:var(--muted);">Rates shown here include the shared list kept up to date by the admin account. Anything you add or edit below is saved to your account only.</div></div>`;
     }
-    html += `<div class="card"><h2>Add Site Rate</h2>`;
+    const arc = isCollapsed('addrate');
+    html += `<div class="card${arc?' is-col':''}"><h2>${colToggleBtn('addrate','Add Site Rate','')}</h2><div class="colbody" data-colbody="addrate" ${arc?'hidden':''}>`;
     html += `<div class="row">`;
     html += field('Site Name', `<input type="text" id="rate_site" placeholder="e.g. MIDWAY TERMINAL" autocomplete="off" style="text-transform:uppercase;" value="${esc(rateForm.site.toUpperCase())}">`);
     html += field('Pay Rate', `<input type="text" id="rate_value" placeholder="e.g. 75.00" value="${esc(rateForm.rate)}">`);
     html += `</div>`;
+    { const dh = editingRateId ? '' : rateDupHintHTML(rateForm.site);
+      html += `<div class="dup-hint" id="rate_dup" role="alert" ${dh?'':'hidden'}>${dh}</div>`; }
     html += `<div class="btnrow">
       <button class="btn primary" id="save_rate">Add Rate</button>
-    </div></div>`;
+    </div></div></div>`;
 
     if(rates.length === 0){
       html += `<div class="card"><div class="empty">No site rates yet. Add one above to start tracking pay per trip.</div></div>`;
@@ -4283,7 +4357,10 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     }
 
     const sorted = [...rates].sort((a,b)=> a.site.localeCompare(b.site));
+    const rcount = {}; rates.forEach(r=>{ const k=rateKey(r.site); rcount[k]=(rcount[k]||0)+1; });
+    const dupNames = Object.keys(rcount).filter(k=>rcount[k]>1).length;
     html += `<div class="card"><h2>Site Rates</h2>`;
+    if(dupNames) html += `<div class="dup-hint" role="alert">${dupNames} site name${dupNames>1?'s appear':' appears'} more than once. Edit or delete the extra${dupNames>1?'s':''} marked Duplicate.</div>`;
     sorted.forEach(r=>{
       if(editingRateId === r.id){
         html += `<div class="logrow" style="padding:14px 0;">
@@ -4299,7 +4376,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       } else {
         html += `<div class="logrow" style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
           <div>
-            <div class="lognum">${esc(r.site)}</div>
+            <div class="lognum">${esc(r.site)}${rcount[rateKey(r.site)]>1?' <span class="dup-pill">Duplicate</span>':''}</div>
             <div style="font-size:13px;color:var(--moss);font-weight:600;margin-top:2px;">$${esc(r.rate)}</div>
           </div>
           <div style="display:flex;gap:8px;flex-shrink:0;">
@@ -4947,7 +5024,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
   }
   function payRateCardHTML(){
     const c = isCollapsed('payrate');
-    return `<div class="card${c?' is-col':''}"><h2>${colToggleBtn('payrate','Pay Rate','')}</h2>`+
+    return `<div class="card${c?' is-col':''}"><h2>${colToggleBtn('payrate','Pay Rate PDF','')}</h2>`+
       `<div class="colbody" data-colbody="payrate" ${c?'hidden':''}><div id="pr_root">${c?'':renderPayRate()}</div></div></div>`;
   }
   function closePayRate(){
@@ -5150,7 +5227,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       </div>
       </div>
 
-      <div class="setlbl">Pay Rate</div>
+      <div class="setlbl">Pay Rate PDF</div>
       <div class="setgrp">
       ${payRateCardHTML()}
       </div>
