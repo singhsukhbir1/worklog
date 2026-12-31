@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <script>try{var _bg=localStorage.getItem('worklog:bg');if(/^#[0-9a-fA-F]{6}$/.test(_bg||''))document.documentElement.style.setProperty('--page-bg',_bg);}catch(e){}</script>
 <script>try{var _t=localStorage.getItem('worklog:theme');document.documentElement.setAttribute('data-theme', ['dark','black','amber','cocoa','charcoal'].indexOf(_t)>=0 ? 'dark' : 'light');}catch(e){}</script>
+<script>try{document.documentElement.setAttribute('data-night', localStorage.getItem('worklog:nightstyle')==='charcoal' ? 'charcoal' : 'classic');}catch(e){document.documentElement.setAttribute('data-night','classic');}</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
 <title>Daily Work Log</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -72,6 +73,17 @@ html[data-theme="dark"]{
   --fill:#5FA3B0; --on-fill:#0F2B31; --rule:#35332F;
   background:#1A1918;
 }
+/* Night style: Charcoal (cooler grey surfaces). Classic = the rules above. Only applies in Night mode. */
+html[data-theme="dark"][data-night="charcoal"]{--page-bg:#1F2125 !important;--paper:#272A2F;--panel:#2D3036;--line:#3F434A;--rule:#3F434A;--card-alt:#25282C;--stripe:#222428;--active-bg:#34373D;--fill:#565C65;--on-fill:#F4F3F0;--on-accent:#F4F3F0;background:#1F2125;}
+html[data-theme="dark"][data-night="charcoal"] .auth-wrap{background:#121316 !important;}
+html[data-theme="dark"][data-night="charcoal"] .hdr{background:#15171A;}
+html[data-theme="dark"][data-night="charcoal"] .toast{background:#34373D;border-color:#4A4E56;}
+html[data-theme="dark"][data-night="charcoal"] .tab.active{background:#34373D;border-color:#8A9099;}
+html[data-theme="dark"][data-night="charcoal"] .pr-bar button.on{background:#565C65;border-color:#565C65;color:#F4F3F0;}
+html[data-theme="dark"][data-night="charcoal"] input:focus,html[data-theme="dark"][data-night="charcoal"] select:focus,html[data-theme="dark"][data-night="charcoal"] textarea:focus{border-color:#555A62;}
+html[data-theme="dark"][data-night="charcoal"] input::placeholder,html[data-theme="dark"][data-night="charcoal"] textarea::placeholder{color:#8A8E95;}
+@media (hover:hover){html[data-theme="dark"][data-night="charcoal"] .tab:not(.active):hover,html[data-theme="dark"][data-night="charcoal"] .btn:not(.primary):hover,html[data-theme="dark"][data-night="charcoal"] .dobtn:hover,html[data-theme="dark"][data-night="charcoal"] .pedit:hover{background:#34373D;}}
+.hdr-pop-n{font-size:11.5px;color:var(--muted);margin:8px 4px 2px;line-height:1.35;}
 html[data-theme="dark"] .auth-wrap{background:#111110 !important;} /* login backdrop: near-black in Night */
 html[data-theme="dark"] .toast{background:#2C2A27;color:#F0EFEC;border:1px solid #3F3C37;box-shadow:0 6px 20px rgba(0,0,0,.55);} /* Night toast: raised grey card, amber UNDO stays readable */
 html[data-theme="dark"] .hdr{background:#111110;margin-left:-16px;margin-right:-16px;padding-left:16px;padding-right:16px;border-bottom:1px solid var(--rule);}
@@ -521,6 +533,14 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
     document.documentElement.setAttribute('data-theme', name);
     try{ localStorage.setItem('worklog:theme', name); }catch(e){}
     try{ const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', name==='light' ? '#1c2b2d' : '#121214'); }catch(e){}
+    render();
+  }
+
+  function setNight(v){
+    v = v === 'charcoal' ? 'charcoal' : 'classic';
+    document.documentElement.setAttribute('data-night', v);
+    try{ localStorage.setItem('worklog:nightstyle', v); }catch(e){}
+    try{ if(document.documentElement.getAttribute('data-theme')==='dark'){ const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.setAttribute('content', v==='charcoal' ? '#15171A' : '#121214'); } }catch(e){}
     render();
   }
 
@@ -1215,8 +1235,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-31 02:59';
-  const APP_VERSION = '15.5';
+  const BUILD_TIME_MST = '2026-12-31 13:47';
+  const APP_VERSION = '15.6';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -3267,6 +3287,10 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         const m = b.getAttribute('data-mode'); close();
         if(m !== document.documentElement.getAttribute('data-theme')) setTheme(m);
       }));
+      pop.querySelectorAll('[data-night]').forEach(b=> b.addEventListener('click', ()=>{
+        const v = b.getAttribute('data-night'); close();
+        if(v !== document.documentElement.getAttribute('data-night')) setNight(v);
+      }));
     })();
     const appEl = document.getElementById('app');
     attach24hrInputs(appEl);
@@ -5104,6 +5128,12 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
             <button type="button" role="menuitemradio" data-mode="light" aria-checked="${document.documentElement.getAttribute('data-theme')!=='dark'}" class="${document.documentElement.getAttribute('data-theme')!=='dark'?'on':''}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Day</button>
             <button type="button" role="menuitemradio" data-mode="dark" aria-checked="${document.documentElement.getAttribute('data-theme')==='dark'}" class="${document.documentElement.getAttribute('data-theme')==='dark'?'on':''}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>Night</button>
           </div>
+          <div class="hdr-pop-t" style="margin-top:12px;">Night style</div>
+          <div class="hdr-seg">
+            <button type="button" role="menuitemradio" data-night="classic" aria-checked="${document.documentElement.getAttribute('data-night')!=='charcoal'}" class="${document.documentElement.getAttribute('data-night')!=='charcoal'?'on':''}">Classic</button>
+            <button type="button" role="menuitemradio" data-night="charcoal" aria-checked="${document.documentElement.getAttribute('data-night')==='charcoal'}" class="${document.documentElement.getAttribute('data-night')==='charcoal'?'on':''}">Charcoal</button>
+          </div>
+          <div class="hdr-pop-n">Used in Night mode only.</div>
         </div>
         <button class="pedit" id="btn_profile" type="button">Profile</button>
       </div>
