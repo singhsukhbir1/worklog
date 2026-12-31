@@ -235,6 +235,20 @@ html[data-theme="dark"] .dobtn:hover{background:rgba(224,168,90,.22);}
 .setgrp [data-collapse="appinfo"] .coll::before{content:'\24D8';}
 /* Placarding (TDG reference view) */
 .setgrp [data-collapse="placarding"] .coll::before{content:'\25C6';background:rgba(225,29,29,.18);color:#e11d1d;}
+.pr-grid{display:grid;gap:12px;}
+.pr-tile{all:unset;display:block;box-sizing:border-box;cursor:pointer;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#fff;-webkit-tap-highlight-color:transparent;}
+.pr-tile img{display:block;width:100%;height:auto;aspect-ratio:1990/2576;background:#fff;}
+.pr-msg{font-size:13px;color:var(--muted);padding:10px 2px 0;}
+.pr-cap{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;background:var(--paper);border-top:1px solid var(--line);font-size:13px;color:var(--ink);}
+.pr-cap i{font-style:normal;color:var(--muted);font-size:12px;white-space:nowrap;}
+.pr-viewer{position:fixed;inset:0;z-index:99999;background:#111;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);}
+.pr-bar{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#1b1b1b;color:#eee;font-size:14px;}
+.pr-bar b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.pr-bar span{display:flex;gap:6px;flex:none;}
+.pr-bar button{all:unset;cursor:pointer;color:#eee;border:1.5px solid #555;border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;-webkit-tap-highlight-color:transparent;}
+.pr-bar button.on{background:#5FA3B0;border-color:#5FA3B0;color:#111;}
+.pr-scroll{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y;background:#2a2a2a;padding-bottom:env(safe-area-inset-bottom);}
+.pr-scroll img{display:block;max-width:none;height:auto;}
 .plc-note{font-size:12px;color:var(--muted);line-height:1.45;margin:10px 0 0;}
 .plc-pick{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px;}
 .plc-opt{all:unset;box-sizing:border-box;display:block;cursor:pointer;border:1px solid var(--line);border-radius:12px;padding:10px 12px 12px;background:var(--paper);-webkit-tap-highlight-color:transparent;}
@@ -1191,8 +1205,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-30 04:31';
-  const APP_VERSION = '15.0';
+  const BUILD_TIME_MST = '2026-12-30 18:10';
+  const APP_VERSION = '15.2';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
@@ -3906,6 +3920,7 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
       bindDaysOffCard();
       bindCollapsers();
       bindPlacarding();
+      bindPayRate();
       app.querySelectorAll('.theme_btn').forEach(b=>{ b.onclick = ()=> setTheme(b.getAttribute('data-theme-name')); });
       (function(){
         const picker = app.querySelector('#bg_picker'), hexIn = app.querySelector('#bg_hex'), msg = app.querySelector('#bg_msg');
@@ -4899,6 +4914,94 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
     });
     if(!isCollapsed('placarding')) plcRefresh();
   }
+  // ===== Pay Rate (two reference photos, shown at original quality) =====
+  const PAYRATE_DOCS = [
+    {id:'sum',   title:'Driver Compensation Summary', src:'payrate-summary.jpg'},
+    {id:'rates', title:'Pay Rates \u2014 B-trains and Tridem', src:'payrate-rates.jpg'}
+  ];
+  const PR_NAT_W = 1990;
+  function renderPayRate(){
+    return '<div class="pr-grid">'+PAYRATE_DOCS.map(d=>`<button type="button" class="pr-tile" data-pr="${d.id}"><img data-prsrc="${d.id}" alt="${d.title}"><span class="pr-cap"><b>${d.title}</b><i>Tap to open full size</i></span></button>`).join('')+'</div><div class="pr-msg" hidden>The photos could not be loaded. Open Pay Rate once while online and they will be saved on this phone.</div>';
+  }
+  // Photos are separate files. They are saved in the phone's cache the first time, so they also open offline.
+  const PR_URL = {};
+  async function prGet(url){
+    try{
+      if(window.caches){
+        const c = await caches.open('worklog-payrate-v1');
+        let r = await c.match(url);
+        if(!r){ const f = await fetch(url); if(!f.ok) throw new Error('http '+f.status); await c.put(url, f.clone()); r = f; }
+        return URL.createObjectURL(await r.blob());
+      }
+    }catch(e){}
+    return url;
+  }
+  function prLoadImgs(root){
+    const msg = root.querySelector('.pr-msg');
+    root.querySelectorAll('img[data-prsrc]').forEach(async im=>{
+      const d = PAYRATE_DOCS.find(x=>x.id===im.getAttribute('data-prsrc')); if(!d) return;
+      im.onerror = ()=>{ if(msg) msg.hidden=false; };
+      if(!PR_URL[d.id]) PR_URL[d.id] = await prGet(d.src);
+      if(im.isConnected) im.src = PR_URL[d.id];
+    });
+  }
+  function payRateCardHTML(){
+    const c = isCollapsed('payrate');
+    return `<div class="card${c?' is-col':''}"><h2>${colToggleBtn('payrate','Pay Rate','')}</h2>`+
+      `<div class="colbody" data-colbody="payrate" ${c?'hidden':''}><div id="pr_root">${c?'':renderPayRate()}</div></div></div>`;
+  }
+  function closePayRate(){
+    const o = document.getElementById('pr_viewer'); if(!o) return;
+    if(o._key) document.removeEventListener('keydown', o._key);
+    document.body.style.overflow = o._ov || '';
+    o.remove();
+  }
+  function openPayRate(id){
+    const d = PAYRATE_DOCS.find(x=>x.id===id); if(!d) return;
+    closePayRate();
+    const o = document.createElement('div'); o.id='pr_viewer'; o.className='pr-viewer';
+    o.innerHTML = `<div class="pr-bar"><b>${d.title}</b><span><button type="button" data-prv="fit" class="on">Fit</button><button type="button" data-prv="full">Full size</button><button type="button" data-prv="close" aria-label="Close">\u2715</button></span></div><div class="pr-scroll"><img alt="${d.title}" src="${PR_URL[d.id]||d.src}"></div>`;
+    o._ov = document.body.style.overflow; document.body.style.overflow='hidden';
+    document.body.appendChild(o);
+    const sc = o.querySelector('.pr-scroll'), im = o.querySelector('img');
+    const fitW = ()=>sc.clientWidth;
+    const fullW = ()=>Math.max(Math.round(PR_NAT_W/(window.devicePixelRatio||1)), Math.round(fitW()*1.6));
+    let W = fitW(); im.style.width = W+'px';
+    const mark = ()=>{ const f = W<=fitW()+2; o.querySelector('[data-prv="fit"]').classList.toggle('on',f); o.querySelector('[data-prv="full"]').classList.toggle('on',!f); };
+    const setW = (w,cx,cy)=>{
+      w = Math.max(fitW(), Math.min(PR_NAT_W*2.5, w));
+      if(cx==null){ cx=sc.clientWidth/2; cy=sc.clientHeight/2; }
+      const fx=(sc.scrollLeft+cx)/(im.offsetWidth||1), fy=(sc.scrollTop+cy)/(im.offsetHeight||1);
+      W=w; im.style.width=w+'px';
+      sc.scrollLeft=fx*im.offsetWidth-cx; sc.scrollTop=fy*im.offsetHeight-cy; mark();
+    };
+    o.addEventListener('click', ev=>{
+      const b = ev.target.closest('[data-prv]'); if(!b) return;
+      const k = b.getAttribute('data-prv');
+      if(k==='close') closePayRate(); else if(k==='fit'){ setW(fitW()); sc.scrollLeft=0; sc.scrollTop=0; } else setW(fullW());
+    });
+    let pd=0, pw=1;
+    const dist = e=>Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+    sc.addEventListener('touchstart', e=>{ if(e.touches.length===2){ pd=dist(e); pw=W; } }, {passive:true});
+    sc.addEventListener('touchmove', e=>{
+      if(e.touches.length===2 && pd){ e.preventDefault(); const r=sc.getBoundingClientRect();
+        setW(pw*dist(e)/pd, (e.touches[0].clientX+e.touches[1].clientX)/2-r.left, (e.touches[0].clientY+e.touches[1].clientY)/2-r.top); }
+    }, {passive:false});
+    sc.addEventListener('touchend', e=>{ if(e.touches.length<2) pd=0; }, {passive:true});
+    sc.addEventListener('wheel', e=>{ if(e.ctrlKey){ e.preventDefault(); const r=sc.getBoundingClientRect(); setW(W*Math.exp(-e.deltaY*0.01), e.clientX-r.left, e.clientY-r.top); } }, {passive:false});
+    o._key = ev=>{ if(ev.key==='Escape') closePayRate(); };
+    document.addEventListener('keydown', o._key);
+  }
+  function bindPayRate(){
+    const root = app.querySelector('#pr_root'); if(!root) return;
+    root.addEventListener('click', ev=>{ const t=ev.target.closest('[data-pr]'); if(t) openPayRate(t.getAttribute('data-pr')); });
+    prLoadImgs(root);
+    const btn = app.querySelector('[data-collapse="payrate"]');
+    if(btn) btn.addEventListener('click', ()=>{
+      if(btn.getAttribute('aria-expanded')==='true'){ root.innerHTML = renderPayRate(); prLoadImgs(root); } else root.innerHTML='';
+    });
+  }
+
   function renderData(){
     const totalEntries = entries.length;
     const totalRates = rates.length;
@@ -5045,6 +5148,11 @@ ${(()=>{const c=isCollapsed('paycard');return `<button type="button" class="colh
         </div>
         </div>
       </div>
+      </div>
+
+      <div class="setlbl">Pay Rate</div>
+      <div class="setgrp">
+      ${payRateCardHTML()}
       </div>
 
       <div class="setlbl">Placarding</div>
