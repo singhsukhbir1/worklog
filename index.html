@@ -74,12 +74,11 @@ html[data-theme="dark"]{
   background:#1A1918;
 }
 /* Night style: Charcoal (cooler grey surfaces). Classic = the rules above. Only applies in Night mode. */
-html[data-theme="dark"][data-night="charcoal"]{--page-bg:#1F2125 !important;--paper:#272A2F;--panel:#2D3036;--line:#3F434A;--rule:#3F434A;--card-alt:#25282C;--stripe:#222428;--active-bg:#34373D;--fill:#565C65;--on-fill:#F4F3F0;--on-accent:#F4F3F0;background:#1F2125;}
+html[data-theme="dark"][data-night="charcoal"]{--page-bg:#1F2125 !important;--paper:#272A2F;--panel:#2D3036;--line:#3F434A;--rule:#3F434A;--card-alt:#25282C;--stripe:#222428;--active-bg:#34373D;background:#1F2125;}
 html[data-theme="dark"][data-night="charcoal"] .auth-wrap{background:#121316 !important;}
 html[data-theme="dark"][data-night="charcoal"] .hdr{background:#15171A;}
 html[data-theme="dark"][data-night="charcoal"] .toast{background:#34373D;border-color:#4A4E56;}
-html[data-theme="dark"][data-night="charcoal"] .tab.active{background:#34373D;border-color:#8A9099;}
-html[data-theme="dark"][data-night="charcoal"] .pr-bar button.on{background:#565C65;border-color:#565C65;color:#F4F3F0;}
+html[data-theme="dark"][data-night="charcoal"] .tab.active{background:#34373D;}
 html[data-theme="dark"][data-night="charcoal"] input:focus,html[data-theme="dark"][data-night="charcoal"] select:focus,html[data-theme="dark"][data-night="charcoal"] textarea:focus{border-color:#555A62;}
 html[data-theme="dark"][data-night="charcoal"] input::placeholder,html[data-theme="dark"][data-night="charcoal"] textarea::placeholder{color:#8A8E95;}
 @media (hover:hover){html[data-theme="dark"][data-night="charcoal"] .tab:not(.active):hover,html[data-theme="dark"][data-night="charcoal"] .btn:not(.primary):hover,html[data-theme="dark"][data-night="charcoal"] .dobtn:hover,html[data-theme="dark"][data-night="charcoal"] .pedit:hover{background:#34373D;}}
@@ -1235,8 +1234,8 @@ td{padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top;}
   // ---- MST/MDT-aware date helper ----
   // Uses America/Edmonton (Alberta) which correctly handles MST (winter) / MDT (summer) daylight savings
   // Build timestamp — update this string whenever the file is regenerated
-  const BUILD_TIME_MST = '2026-12-31 13:47';
-  const APP_VERSION = '15.6';
+  const BUILD_TIME_MST = '2026-12-31 18:57';
+  const APP_VERSION = '15.8';
   try{ ['gh_user','gh_repo','gh_token','gh_last_backup'].forEach(k=>localStorage.removeItem('worklog:'+k)); }catch(e){}
 
   function todayMST(){
